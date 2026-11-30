@@ -220,20 +220,19 @@ call.muteAudio();
 
 ### Debugging
 
-In order to have a better idea on what is going on under the hood you can gather webrtc metrics for a call:
+Set `debug: true` on the client to print the SDK's debug logs to the browser console and collect WebRTC stats for every call. To collect stats for a single call, set `debug: true` when you create it:
 
 ```js
 const call = client.newCall({
   // Destination is required and can be a phone number or SIP URI
   destinationNumber: '18004377950',
   callerNumber: '‬155531234567',
-  debug: true // Default is false,
-  debugOutput: 'socket' // Possible values are 'socket' | 'file'
+  debug: true, // Default is false
+  debugOutput: 'file', // Download the stats as a JSON file when the call ends
 });
-
-// The debug dump is set to be sent to telnyx by default, if you want to save the debug data to disk
-// You can change the debugOutput option to 'file'
 ```
+
+The stats stay in the browser. Read them from the `telnyx.stats.frame` and `telnyx.stats.report` events, or set `debugOutput: 'file'` to download them when the call ends.
 
 ### In-Call Quality Metrics
 
