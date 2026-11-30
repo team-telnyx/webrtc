@@ -218,4 +218,35 @@ describe('debug client option', () => {
 
     expect(printed('debug line')).toBe(false);
   });
+
+  it('prints a debug call to console.log and sends nothing over the socket', async () => {
+    jest.clearAllMocks();
+    mockStats.addConnection.mockResolvedValue(undefined);
+    mockStats.getTimeline.mockReturnValue([statsSample]);
+    const client = new TelnyxRTC({
+      login: 'login',
+      password: 'password',
+      debug: true,
+    });
+    const send = jest.fn().mockResolvedValue({});
+    // Stand-in for an open socket, so a session.execute() would reach send().
+    client.connection = {
+      connected: true,
+      send,
+    } as unknown as typeof client.connection;
+    const reporter = createWebRTCStatsReporter(client, 'call-id');
+
+    await reporter.start({} as RTCPeerConnection, 'peer-id', 'connection-id');
+    const [, listener] = mockStats.on.mock.calls.find(
+      ([event]) => event === 'timeline'
+    );
+    listener(statsSample);
+    reporter.reportConnectionStateChange(connectionStateDetails);
+    reporter.reportIceCandidateError(iceCandidateErrorDetails);
+    await reporter.stop('socket');
+
+    expect(send).not.toHaveBeenCalled();
+    expect(printed('[call-id] Connection state details:')).toBe(true);
+    expect(printed('[call-id] ICE candidate error details:')).toBe(true);
+  });
 });
