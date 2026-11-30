@@ -92,7 +92,7 @@ describe('createWebRTCStatsReporter', () => {
     emitTimeline({ event: 'onconnectionstatechange', tag: 'connection' });
     reporter.reportConnectionStateChange(connectionStateDetails);
     reporter.reportIceCandidateError(iceCandidateErrorDetails);
-    await reporter.stop('socket');
+    await reporter.stop('console');
 
     expect(session.execute).not.toHaveBeenCalled();
   });
@@ -117,7 +117,7 @@ describe('createWebRTCStatsReporter', () => {
     await reporter.start({} as RTCPeerConnection, 'peer-id', 'connection-id');
     expect(reporter.isRunning).toBe(true);
 
-    await reporter.stop('socket');
+    await reporter.stop('console');
 
     expect(trigger).toHaveBeenCalledWith(
       SwEvent.StatsReport,
@@ -243,7 +243,7 @@ describe('debug client option', () => {
     listener(statsSample);
     reporter.reportConnectionStateChange(connectionStateDetails);
     reporter.reportIceCandidateError(iceCandidateErrorDetails);
-    await reporter.stop('socket');
+    await reporter.stop('console');
 
     expect(send).not.toHaveBeenCalled();
     expect(printed('[call-id] Connection state details:')).toBe(true);

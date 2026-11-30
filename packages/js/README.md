@@ -228,11 +228,11 @@ const call = client.newCall({
   destinationNumber: '18004377950',
   callerNumber: '‬155531234567',
   debug: true, // Default is false
-  debugOutput: 'file', // Download the stats as a JSON file when the call ends
+  debugOutput: 'file', // Default is 'console'
 });
 ```
 
-The stats stay in the browser. Read them from the `telnyx.stats.frame` and `telnyx.stats.report` events, or set `debugOutput: 'file'` to download them when the call ends.
+Debug output goes to the browser console by default (`debugOutput: 'console'`). With `debugOutput: 'file'`, the browser also downloads the call's WebRTC stats as a JSON file when the call ends. You can also read the stats from the `telnyx.stats.frame` and `telnyx.stats.report` events.
 
 ### In-Call Quality Metrics
 

@@ -256,7 +256,7 @@ class VertoHandler {
         attach: method === VertoMethod.Attach,
         mediaSettings: params.mediaSettings,
         debug: session.options.debug ?? false,
-        debugOutput: session.options.debugOutput ?? 'socket',
+        debugOutput: session.options.debugOutput ?? 'console',
         trickleIce: session.options.trickleIce ?? false,
         prefetchIceCandidates: session.options.prefetchIceCandidates ?? false,
         // An evaluated recovery value takes precedence over the session default.

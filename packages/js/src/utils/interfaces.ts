@@ -113,23 +113,19 @@ export interface IClientOptions {
    *
    * Prints the SDK's debug-level logs to the browser console and collects
    * WebRTC stats for every call. The stats are delivered through the
-   * `telnyx.stats.frame` and `telnyx.stats.report` events. Debug mode
-   * doesn't send anything over the signaling connection.
+   * `telnyx.stats.frame` and `telnyx.stats.report` events.
    */
   debug?: boolean;
 
   /**
-   * What to do with a call's WebRTC stats when the call ends, while `debug`
-   * is on.
+   * Where debug output goes while `debug` is on.
    *
-   * - `'file'`: the browser downloads them as a JSON file.
-   * - `'socket'` (default): nothing is saved. The name is kept for
-   *   compatibility; nothing is sent over the socket.
-   *
-   * Either way, the stats are delivered through the `telnyx.stats.report`
-   * event.
+   * - `'console'` (default): debug logs are written to the browser console.
+   * - `'file'`: debug logs are written to the browser console, and when a
+   *   call ends the browser also downloads that call's WebRTC stats as a
+   *   JSON file.
    */
-  debugOutput?: 'socket' | 'file';
+  debugOutput?: 'console' | 'file';
 
   /**
    * Enable or disable prefetching ICE candidates. Defaults to false.
@@ -567,23 +563,20 @@ export interface ICallOptions {
    *
    * Collects WebRTC stats for this call and delivers them through the
    * `telnyx.stats.frame` and `telnyx.stats.report` events. To also print
-   * debug logs to the console, set `debug` on the client. Debug mode
-   * doesn't send anything over the signaling connection.
+   * debug logs to the console, set `debug` on the client.
    */
   debug?: boolean;
 
   /**
-   * What to do with this call's WebRTC stats when the call ends, while
-   * `debug` is on.
+   * Where debug output for this call goes while `debug` is on.
    *
-   * - `'file'`: the browser downloads them as a JSON file.
-   * - `'socket'` (default): nothing is saved. The name is kept for
-   *   compatibility; nothing is sent over the socket.
-   *
-   * Either way, the stats are delivered through the `telnyx.stats.report`
-   * event.
+   * - `'console'` (default): debug logs are written to the browser console.
+   *   Debug-level logs print when `debug` is on for the client.
+   * - `'file'`: debug logs are written to the browser console, and when the
+   *   call ends the browser also downloads the call's WebRTC stats as a
+   *   JSON file.
    */
-  debugOutput?: 'socket' | 'file';
+  debugOutput?: 'console' | 'file';
 
   /**
    * Preferred codecs for the call, as entries from
