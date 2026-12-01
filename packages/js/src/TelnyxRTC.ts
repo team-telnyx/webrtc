@@ -279,23 +279,29 @@ export class TelnyxRTC extends TelnyxRTCClient {
 
    * ### Emergency Calls (911 / 933)
    *
-   * An emergency call is an ordinary outbound call to an emergency number. Nothing in the client
-   * treats it specially: the platform classifies the destination, routes it to the emergency carrier
-   * and locates the caller. Two things on the call matter:
+   * WebRTC clients can dial supported emergency numbers directly with `newCall`, including US `911`.
+   * Use a caller ID from the country whose emergency service you need. Two things on the call matter:
    *
    * - `callerNumber` identifies the caller. The platform uses it to find the emergency address
    *   registered on that number and gives it to the emergency service as the callback number, so it
    *   must be a number on your account with emergency services enabled, in `+E.164` form. A Caller ID
    *   Override on the connection can replace it: an override that applies to emergency calls
    *   (`always`, `emergency`) does so unconditionally, and a `normal` override is used as the fallback
-   *   when `callerNumber` is not a valid number. Leave the override off on connections that place
-   *   emergency calls.
+   *   when `callerNumber` is not a valid number. Check your connection's Caller ID Override settings
+   *   to ensure they use the intended emergency callback number.
    * - `customHeaders` can carry the caller's coordinates as `X-Latitude` / `X-Longitude`, for callers
    *   whose location differs from the address registered on the number. This is Telnyx's built-in
    *   geolocation for emergency calls, available for U.S. destinations, and it has to be enabled by
    *   Telnyx support (PIDF-LO) on the number used as `callerNumber` before the coordinates are used to
    *   route the call. Forwarding the headers alone does not locate the caller; validate with a `933`
    *   test and listen for the location readback.
+   *
+   * #### Emergency calls and outbound parking
+   *
+   * Supported emergency calls bypass Park Outbound Calls, even if your application's webhook is
+   * unavailable. Set `callerNumber` to the phone number registered for emergency calling in `+E.164`
+   * format and use `newCall` to dial the emergency number directly. Emergency calls cannot be placed
+   * using the Voice API Dial command.
    *
    * Never test with `911`. Dial `933`: it takes the same path and reads the location back without
    * dispatching anyone. Emergency calls from a number without emergency services enabled are treated

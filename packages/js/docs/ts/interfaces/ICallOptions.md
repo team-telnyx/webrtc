@@ -64,7 +64,8 @@ looks up the emergency address registered on this number and hands it to the eme
 the callback number. Use a number on your account in `+E.164` form with emergency services enabled.
 A Caller ID Override on the connection can replace this value: an override that applies to emergency
 calls (`always`, `emergency`) always does, and a `normal` override is used as the fallback when this
-value is not a valid number — leave the override off on connections that place emergency calls.
+value is not a valid number. Check your connection's Caller ID Override settings to ensure they
+use the intended emergency callback number.
 
 ---
 
@@ -210,7 +211,7 @@ Overrides client's default `telnyx.notification` handler for this call.
 
 ### preferred_codecs
 
-• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://github.com/team-telnyx/webrtc/tree/main/packages/js/docs/ts/interfaces/IPreferredCodec.md)[]
+• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://developers.telnyx.com/development/webrtc/js-sdk/interfaces/ipreferredcodec)[]
 
 Preferred codecs for the call, as entries from
 `RTCRtpReceiver.getCapabilities('audio').codecs`.
