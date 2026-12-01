@@ -451,8 +451,7 @@ export interface ICallOptions {
    * the callback number. Use a number on your account in `+E.164` form with emergency services enabled.
    * A Caller ID Override on the connection can replace this value: an override that applies to emergency
    * calls (`always`, `emergency`) always does, and a `normal` override is used as the fallback when this
-   * value is not a valid number. Check your connection's Caller ID Override settings to ensure they
-   * use the intended emergency callback number.
+   * value is not a valid number — leave the override off on connections that place emergency calls.
    */
   callerNumber?: string;
   /**
