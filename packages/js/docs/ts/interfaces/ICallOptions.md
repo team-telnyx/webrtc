@@ -210,7 +210,7 @@ Overrides client's default `telnyx.notification` handler for this call.
 
 ### preferred_codecs
 
-• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://developers.telnyx.com/development/webrtc/js-sdk/interfaces/ipreferredcodec)[]
+• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://github.com/team-telnyx/webrtc/tree/main/packages/js/docs/ts/interfaces/IPreferredCodec.md)[]
 
 Preferred codecs for the call, as entries from
 `RTCRtpReceiver.getCapabilities('audio').codecs`.
