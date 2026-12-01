@@ -1,3 +1,9 @@
+## [2.28.3](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.2...webrtc/v2.28.3) (2026-12-01)
+
+- fix(js): report packetRate in packets per second (@peermetrics/webrtc-stats 5.9.0) (#839)
+- feat(region): add Region.SV for the Silicon Valley signaling and TURN names (VSDK-1022) (#814)
+- fix(js): don't move a call back to trying when the invite reply arrives late (#834)
+- fix(js): type preferred_codecs with IPreferredCodec so the typings compile on TypeScript 5.9 (#830)
 ## [2.28.2](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.1...webrtc/v2.28.2) (2026-11-04)
 
 - fix(js): name the code path when the SDK ends calls locally after losing signaling (#825)
