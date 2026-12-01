@@ -432,6 +432,7 @@ Omit `IClientOptions.region` to use automatic routing.
 | `IN`         | `"in"`         | India (Chennai, Mumbai).                                                                                                 |
 | `ME`         | `"me"`         | Middle East (Dubai).                                                                                                     |
 | `SOUTH_ASIA` | `"south-asia"` | **`Deprecated`** Use [ASIA](#asia). `south-asia` names the same hosts and keeps working, but new code should use `asia`. |
+| `SV`         | `"sv"`         | Silicon Valley alone (US West without Denver and Las Vegas).                                                             |
 | `SY`         | `"sy"`         | Sydney alone, without the Melbourne hosts.                                                                               |
 | `US_CENTRAL` | `"us-central"` | -                                                                                                                        |
 | `US_EAST`    | `"us-east"`    | -                                                                                                                        |
