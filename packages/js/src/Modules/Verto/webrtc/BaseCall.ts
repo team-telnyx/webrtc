@@ -1440,6 +1440,10 @@ export default abstract class BaseCall implements IWebRTCCall {
     this._state = state;
     this.state = State[this._state].toLowerCase();
     this.prevState = State[this._prevState].toLowerCase();
+    // The SDK's own state names: the callUpdate dispatch below rewrites
+    // this.state to the app-facing name (answering -> ringing, hangup -> done).
+    const sdkState = this.state;
+    const sdkPrevState = this.prevState;
     logger.debug(
       `Call ${this.id} state change from ${this.prevState} to ${this.state}`
     );
@@ -1448,7 +1452,7 @@ export default abstract class BaseCall implements IWebRTCCall {
       type: NOTIFICATION_TYPE.callUpdate,
       call: this,
     });
-    this._callTelemetry?.onState(this.state, this.prevState);
+    this._callTelemetry?.onState(sdkState, sdkPrevState);
 
     switch (state) {
       case State.Purge: {
@@ -1538,7 +1542,7 @@ export default abstract class BaseCall implements IWebRTCCall {
         this._finalize();
         break;
     }
-    this._callTelemetry?.afterState(this.state);
+    this._callTelemetry?.afterState(sdkState);
   }
 
   // Handle messages from Server to Client
