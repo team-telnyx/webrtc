@@ -1,7 +1,8 @@
 /**
- * Call Report V2 telemetry: the SDK's side of @telnyx/webrtc-telemetry (a
- * workspace package bundled into this one). Hooks reach a session's
- * telemetry through telemetryOf(), so no public type names the package.
+ * Call Report V2 telemetry: the SDK's side of @telnyx/webrtc-telemetry (an
+ * npm devDependency that rollup bundles into this package, so apps install
+ * only @telnyx/webrtc). Hooks reach a session's telemetry through
+ * telemetryOf(), so no public type names the package.
  */
 import {
   CallTelemetry,
