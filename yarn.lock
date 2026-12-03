@@ -2632,6 +2632,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@peermetrics/webrtc-stats@npm:^5.9.0":
+  version: 5.9.0
+  resolution: "@peermetrics/webrtc-stats@npm:5.9.0"
+  dependencies:
+    events: "npm:^3.3.0"
+    uuid: "npm:^8.3.2"
+  checksum: 10c0/d550bc48835beff062f28fea0c5e9ebd1ecf3e4face062da408ff4889734cfc1b442a16a1d887133a336617f32f7db998dfe4632941d73b183bd8d2ac1b2422e
+  languageName: node
+  linkType: hard
+
 "@pkgjs/parseargs@npm:^0.11.0":
   version: 0.11.0
   resolution: "@pkgjs/parseargs@npm:0.11.0"
@@ -2921,7 +2931,7 @@ __metadata:
     "@babel/preset-env": "npm:^7.22.20"
     "@babel/preset-react": "npm:^7.23.3"
     "@babel/preset-typescript": "npm:^7.23.3"
-    "@telnyx/webrtc": "npm:2.27.10"
+    "@telnyx/webrtc": "npm:2.28.2"
     "@types/react": "npm:^19.3.0"
     "@types/react-dom": "npm:^19.3.0"
     "@typescript-eslint/eslint-plugin": "npm:^6.11.0"
@@ -2964,14 +2974,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@telnyx/webrtc@npm:2.27.10":
-  version: 2.27.10
-  resolution: "@telnyx/webrtc@npm:2.27.10"
+"@telnyx/webrtc@npm:2.28.2":
+  version: 2.28.2
+  resolution: "@telnyx/webrtc@npm:2.28.2"
   dependencies:
     "@peermetrics/webrtc-stats": "npm:^5.7.1"
     loglevel: "npm:^1.6.8"
     uuid: "npm:^7.0.3"
-  checksum: 10c0/778029ff582b71fabdab52eb90dba46360c0d9d973b0266aedde3d02653958afab57478d3b4577a11a2e53250d6eadb6d599771826d2818c17cfecb01f88f96f
+  checksum: 10c0/a804f0f3663a9003390abde726e67da5cc5915caaf8b0b1edf43d5383985bcddbd2d724043dc447e466cca5f02997409f09c994b956bed2005dc73b94685f8f5
   languageName: node
   linkType: hard
 
@@ -2982,7 +2992,7 @@ __metadata:
     "@babel/preset-env": "npm:^7.11.0"
     "@eslint/js": "npm:^9.39.2"
     "@eslint/markdown": "npm:^7.5.1"
-    "@peermetrics/webrtc-stats": "npm:^5.7.1"
+    "@peermetrics/webrtc-stats": "npm:^5.9.0"
     "@release-it/bumper": "npm:^2.0.0"
     "@rollup/plugin-json": "npm:^4.1.0"
     "@telnyx/webrtc-telemetry": "npm:0.3.2"
@@ -6876,7 +6886,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"events@npm:^3.0.0":
+"events@npm:^3.0.0, events@npm:^3.3.0":
   version: 3.3.0
   resolution: "events@npm:3.3.0"
   checksum: 10c0/d6b6f2adbccbcda74ddbab52ed07db727ef52e31a61ed26db9feb7dc62af7fc8e060defa65e5f8af9449b86b52cc1a1f6a79f2eafcf4e62add2b7a1fa4a432f6
@@ -16556,7 +16566,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uuid@npm:8.3.2, uuid@npm:^8.3.0":
+"uuid@npm:8.3.2, uuid@npm:^8.3.0, uuid@npm:^8.3.2":
   version: 8.3.2
   resolution: "uuid@npm:8.3.2"
   bin:
