@@ -29,6 +29,9 @@ describe('Token expiry logic', () => {
       host: 'example.telnyx.com',
       login: 'login',
       password: 'password',
+      // Token expiry only: the telemetry socket's own timers would keep
+      // jest.runAllTimers() looping.
+      telemetry: { enabled: false },
       ...overrides,
     });
     instance.connection = Connection.default();

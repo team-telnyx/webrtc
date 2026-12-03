@@ -2965,6 +2965,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@telnyx/webrtc-telemetry@npm:0.3.2":
+  version: 0.3.2
+  resolution: "@telnyx/webrtc-telemetry@npm:0.3.2"
+  dependencies:
+    uuid: "npm:^7.0.3"
+  checksum: 10c0/79c0d070c38e28de12c45942977a3bbec1f681a918b835419bc908cdd2b1e75c3bf42b86dcbed208a6e60c266cdfcac7279adfc965146e521042fab765b93e2f
+  languageName: node
+  linkType: hard
+
 "@telnyx/webrtc@npm:2.28.2":
   version: 2.28.2
   resolution: "@telnyx/webrtc@npm:2.28.2"
@@ -2986,6 +2995,7 @@ __metadata:
     "@peermetrics/webrtc-stats": "npm:^5.9.0"
     "@release-it/bumper": "npm:^2.0.0"
     "@rollup/plugin-json": "npm:^4.1.0"
+    "@telnyx/webrtc-telemetry": "npm:0.3.2"
     "@types/jest": "npm:^26.0.20"
     "@types/node": "npm:20.9.2"
     "@types/uuid": "npm:^7.0.0"
