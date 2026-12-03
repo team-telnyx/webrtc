@@ -273,7 +273,7 @@ export interface ITelemetryCaptureOptions {
   console?: boolean;
   /** What each console line starts with. Default "[CR2 telemetry]". */
   consoleMark?: string;
-  /** Save the frames since the last flush as a .jsonl download every `flushIntervalMs` and on disconnect. */
+  /** Save the frames since the last flush as a .jsonl download every `flushIntervalMs` (`client.telemetry.flushCapture()` flushes now). */
   download?: boolean;
   /** Same schedule as `download`: the frames since the last flush. */
   onFlush?: (frames: string[]) => void;
