@@ -1447,12 +1447,14 @@ export default abstract class BaseCall implements IWebRTCCall {
     logger.debug(
       `Call ${this.id} state change from ${this.prevState} to ${this.state}`
     );
+    // Before the app's callUpdate: a handler that changes the state again
+    // (hangup() on active) must not get its state recorded first.
+    this._callTelemetry?.onState(sdkState, sdkPrevState);
 
     this._dispatchNotification({
       type: NOTIFICATION_TYPE.callUpdate,
       call: this,
     });
-    this._callTelemetry?.onState(sdkState, sdkPrevState);
 
     switch (state) {
       case State.Purge: {

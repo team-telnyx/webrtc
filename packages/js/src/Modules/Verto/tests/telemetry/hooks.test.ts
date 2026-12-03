@@ -7,7 +7,12 @@ import {
 } from '@telnyx/webrtc-telemetry';
 import TelnyxRTC from '../../../../TelnyxRTC';
 import { register, trigger } from '../../services/Handler';
-import { callWarning, telemetryOf } from '../../telemetry';
+import {
+  callWarning,
+  releaseTelemetry,
+  retainTelemetry,
+  telemetryOf,
+} from '../../telemetry';
 import { createTelnyxWarning } from '../../util/errors';
 import { SwEvent } from '../../util/constants';
 import logger from '../../util/logger';
@@ -195,6 +200,24 @@ describe('Call Report V2 hooks', () => {
     expect(
       pendingOf(client).filter((e) => e.payload.case === 'warning')
     ).toHaveLength(0);
+  });
+
+  it('stops routing warnings once released (disconnect) and again after retain (connect)', () => {
+    const client = make({ login_token: 'jwt' });
+    const warnings = () =>
+      pendingOf(client).filter((e) => e.payload.case === 'warning').length;
+    const warn = () =>
+      trigger(
+        SwEvent.Warning,
+        { warning: createTelnyxWarning(34001), sessionId: 's' },
+        client.uuid
+      );
+    releaseTelemetry(client);
+    warn();
+    expect(warnings()).toBe(0);
+    retainTelemetry(client);
+    warn();
+    expect(warnings()).toBe(1);
   });
 
   it('ignores warnings of another session', () => {

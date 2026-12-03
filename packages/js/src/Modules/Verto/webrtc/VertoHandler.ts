@@ -62,16 +62,18 @@ class VertoHandler {
     return randomInt(2, 6) * 1000;
   }
 
-  /** Sends the gatewayState poll; telemetry records it as a gateway check. */
+  /**
+   * Sends the gatewayState poll (fire and forget); telemetry records it as a
+   * gateway check. A failed poll is logged, not left as an unhandled rejection.
+   */
   private _checkGateway(message: Gateway): void {
     const telemetry = telemetryOf(this.session);
     telemetry?.gatewayCheckStarted(message.request?.id);
     const sent = this.session.execute(message);
-    if (telemetry && sent && typeof sent.catch === 'function') {
-      // Rethrow: the caller's (missing) rejection handling stays as it was.
+    if (sent && typeof sent.catch === 'function') {
       sent.catch((error: unknown) => {
-        telemetry.gatewayCheckFailed(message.request?.id, error);
-        throw error;
+        logger.warn('Gateway state check failed', error);
+        telemetry?.gatewayCheckFailed(message.request?.id, error);
       });
     }
   }

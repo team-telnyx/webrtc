@@ -61,7 +61,12 @@ import type { ICallReportFlushReason } from './webrtc/CallReportCollector';
 import type { ITelnyxWarningEvent } from './util/constants/warnings';
 import type { RestartIceResult } from './webrtc/Peer';
 import { PING_RECEIVED_LOG } from '@telnyx/webrtc-telemetry';
-import { startTelemetry, telemetryOf } from './telemetry';
+import {
+  releaseTelemetry,
+  retainTelemetry,
+  startTelemetry,
+  telemetryOf,
+} from './telemetry';
 import type RegistrationTimings from './util/RegistrationTimings';
 
 /**
@@ -143,6 +148,7 @@ export default abstract class BaseSession {
     if (!this.validateOptions()) {
       const error = new Error('Invalid init options');
       telemetryOf(this)?.creationFailed(error);
+      releaseTelemetry(this);
       throw error;
     }
 
@@ -389,6 +395,7 @@ export default abstract class BaseSession {
     this._executeQueue = [];
     this._detachListeners();
     telemetryOf(this)?.disconnected();
+    releaseTelemetry(this);
     logger.debug(
       'Session disconnected. Cleaned up all listeners and subscriptions, closed connection, disabled auto-reconnect.'
     );
@@ -518,6 +525,7 @@ export default abstract class BaseSession {
     }
 
     this._autoReconnect = true;
+    retainTelemetry(this);
     telemetryOf(this)?.connectCalled();
     if (!this.connection.isAlive) {
       logger.debug(

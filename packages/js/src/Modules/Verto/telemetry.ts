@@ -109,6 +109,24 @@ export function startTelemetry(
   return events;
 }
 
+/**
+ * Stops routing the session's telnyx.warning events to telemetry (the
+ * instance failed to construct or disconnected), so the module-level map does
+ * not keep it alive. The session's own telemetry is untouched.
+ */
+export function releaseTelemetry(session: { uuid: string }): void {
+  const events = sessions.get(session);
+  if (events && sessionsByUuid.get(session.uuid) === events) {
+    sessionsByUuid.delete(session.uuid);
+  }
+}
+
+/** Routes the session's warnings to telemetry again (connect after disconnect). */
+export function retainTelemetry(session: { uuid: string }): void {
+  const events = sessions.get(session);
+  if (events) sessionsByUuid.set(session.uuid, events);
+}
+
 /** The session's telemetry hooks; undefined when telemetry is off. */
 export const telemetryOf = (session: unknown): SessionTelemetry | undefined =>
   sessions.get(session as object);
