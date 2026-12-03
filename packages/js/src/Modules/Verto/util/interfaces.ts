@@ -79,9 +79,8 @@ export interface IVertoOptions {
 
   /**
    * Call Report V2 telemetry (beta): one message per event. On by default: each
-   * message goes to the telemetry socket and is also printed to the console
-   * after "[CR2 telemetry]". `enabled: true` (or a `url`) sends without
-   * printing; `enabled: false` switches it off.
+   * message goes to the telemetry socket only. `console: true` also prints it
+   * after "[CR2 telemetry]"; `enabled: false` switches it off.
    */
   telemetry?: ITelemetryOptions;
   /**
@@ -251,9 +250,8 @@ export interface IMessageRPC extends IRequestRPC, IResponseRPC {}
 /** Call Report V2 telemetry settings (`options.telemetry`, beta). */
 export interface ITelemetryOptions {
   /**
-   * false = record and send nothing. true = send to the telemetry socket.
-   * Unset (the default) = send to the telemetry socket and print each frame
-   * to the console after "[CR2 telemetry]".
+   * false = record and send nothing. true or unset (the default) = send to
+   * the telemetry socket, printing nothing (see `console`).
    */
   enabled?: boolean;
   /** The telemetry socket. Default wss://rtc-telemetry.telnyx.com, or wss://rtc-telemetrydev.telnyx.com with env: 'development'. */

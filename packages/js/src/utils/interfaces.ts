@@ -274,9 +274,8 @@ export interface IClientOptions {
 
   /**
    * Call Report V2 telemetry (beta): one message per event. On by default: each
-   * message goes to the telemetry socket and is also printed to the console
-   * after "[CR2 telemetry]". `enabled: true` (or a `url`) sends without
-   * printing; `enabled: false` switches it off.
+   * message goes to the telemetry socket only. `console: true` also prints it
+   * after "[CR2 telemetry]"; `enabled: false` switches it off.
    */
   telemetry?: ITelemetryOptions;
   /**
