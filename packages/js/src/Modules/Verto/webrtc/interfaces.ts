@@ -85,6 +85,11 @@ export interface IVertoCallOptions {
   negotiateVideo?: boolean;
   mediaSettings?: IMediaSettings;
   customHeaders?: Array<{ name: string; value: string }>;
+  /**
+   * `call_control_id` of an existing Telnyx call to link this call to.
+   * Sent as `link_to` on the invite; omitted when unset.
+   */
+  linkTo?: string;
   debug?: boolean;
   debugOutput?: 'socket' | 'file';
   preferred_codecs?: IPreferredCodec[];
