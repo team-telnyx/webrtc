@@ -1198,8 +1198,8 @@ export default abstract class BaseCall implements IWebRTCCall {
    */
   protected _reportDeviceChanged(kind: 'input' | 'output') {
     const events = telemetryOf(this.session);
-    if (kind === 'input') events?.inputDeviceChanged(this.options.micId);
-    else events?.outputDeviceChanged(this.options.speakerId);
+    if (kind === 'input') events?.inputDeviceChanged(this.options.micId, undefined, this.id);
+    else events?.outputDeviceChanged(this.options.speakerId, undefined, this.id);
   }
 
   /**

@@ -6,6 +6,7 @@ import {
   TelemetryClient,
 } from '@telnyx/webrtc-telemetry';
 import TelnyxRTC from '../../../../TelnyxRTC';
+import BaseCall from '../../webrtc/BaseCall';
 import { register, trigger } from '../../services/Handler';
 import {
   callWarning,
@@ -259,5 +260,21 @@ describe('Call Report V2 hooks', () => {
         remoteElementProvided: true,
       }),
     ]);
+  });
+  it('reports a call device change for that call only (callId set)', () => {
+    const client = make({ login_token: 'jwt' });
+    const events = telemetryOf(client);
+    const input = jest.spyOn(events, 'inputDeviceChanged');
+    const output = jest.spyOn(events, 'outputDeviceChanged');
+    const call = {
+      session: client,
+      id: 'call-1',
+      options: { micId: 'mic-1', speakerId: 'speaker-1' },
+    };
+    const report = (BaseCall.prototype as any)._reportDeviceChanged; // eslint-disable-line @typescript-eslint/no-explicit-any
+    report.call(call, 'input');
+    report.call(call, 'output');
+    expect(input).toHaveBeenCalledWith('mic-1', undefined, 'call-1');
+    expect(output).toHaveBeenCalledWith('speaker-1', undefined, 'call-1');
   });
 });
