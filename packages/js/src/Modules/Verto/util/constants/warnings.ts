@@ -355,10 +355,7 @@ export const SDK_WARNINGS = {
     message: 'Telemetry credentials rejected',
     description:
       'The telemetry service rejected the credentials passed to TelnyxRTC, so call quality telemetry is not being sent. Calls are not affected. The SDK keeps the telemetry events in memory and logs in again when it gets new credentials.',
-    causes: [
-      'Expired or invalid login token',
-      'Wrong SIP username or password',
-    ],
+    causes: ['Expired or invalid login token', 'Invalid credentials'],
     solutions: [
       'Pass valid credentials when creating TelnyxRTC',
       'Provide new credentials with client.login({ creds })',

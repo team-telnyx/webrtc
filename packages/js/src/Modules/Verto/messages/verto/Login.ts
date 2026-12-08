@@ -12,7 +12,14 @@ class Login extends BaseRequest {
     userVariables: Record<string, any> = {},
     reconnection: boolean,
     earlySdpAnswer: boolean = false,
+    /**
+     * Call Report V2: the ID of this SDK instance (one per `new TelnyxRTC()`,
+     * a UUID kept across reconnects). Every telemetry record of the instance
+     * carries it, and VSP puts it on its `vsp_session` record so both join.
+     * Sent only while telemetry is on.
+     */
     sdkInstanceId?: string,
+    /** Call Report V2: whether this instance sends telemetry; VSP sends `vsp_session` only when true. */
     telemetryEnabled: boolean = false
   ) {
     super();

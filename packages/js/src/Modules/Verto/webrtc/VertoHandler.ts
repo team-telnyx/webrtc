@@ -68,13 +68,26 @@ class VertoHandler {
    */
   private _checkGateway(message: Gateway): void {
     const telemetry = telemetryOf(this.session);
-    telemetry?.gatewayCheckStarted(message.request?.id);
+    // Telemetry must never stop the poll itself.
+    this._safeTelemetry(() =>
+      telemetry?.gatewayCheckStarted(message.request?.id)
+    );
     const sent = this.session.execute(message);
     if (sent && typeof sent.catch === 'function') {
       sent.catch((error: unknown) => {
         logger.warn('Gateway state check failed', error);
-        telemetry?.gatewayCheckFailed(message.request?.id, error);
+        this._safeTelemetry(() =>
+          telemetry?.gatewayCheckFailed(message.request?.id, error)
+        );
       });
+    }
+  }
+
+  private _safeTelemetry(notify: () => void): void {
+    try {
+      notify();
+    } catch (error) {
+      logger.warn('Call report telemetry: gateway check hook failed', error);
     }
   }
 

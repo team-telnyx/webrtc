@@ -1,4 +1,5 @@
 import { isFunction } from '../util/helpers';
+import logger from '../util/logger';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 type QueueMap = { [key: string]: Function[] };
@@ -107,13 +108,19 @@ const observeTriggers = (observer: TriggerObserver): (() => void) => {
  */
 const trigger = (
   event: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data: any,
+  data: unknown,
   uniqueId: string = GLOBAL,
   globalPropagation: boolean = true
 ): boolean => {
   if (uniqueId !== GLOBAL) {
-    observers.forEach((observer) => observer(event, data, uniqueId));
+    observers.forEach((observer) => {
+      // An observer (telemetry) never stops the event reaching the app.
+      try {
+        observer(event, data, uniqueId);
+      } catch (error) {
+        logger.warn('Event observer failed', { event, error });
+      }
+    });
   }
   const _propagate: boolean = globalPropagation && uniqueId !== GLOBAL;
   if (!isQueued(event, uniqueId)) {

@@ -680,7 +680,9 @@ export default class Peer {
                 safetyTimeout = null;
               }
 
-              recoveredStream = await this._retrieveLocalStream(true);
+              recoveredStream = await this._retrieveLocalStream({
+                afterRecovery: true,
+              });
               recovery.onSuccess?.();
             })
             .catch((recoveryError) => {
@@ -1167,8 +1169,13 @@ export default class Peer {
       return transceiver.setCodecPreferences(codecs);
     }
   };
-  /** afterRecovery: the media-permission recovery flow's retry. */
-  private async _retrieveLocalStream(afterRecovery = false) {
+  /**
+   * `afterRecovery`: the media-permission recovery flow's retry. Only reported
+   * to telemetry (`media_permission.after_recovery`); the stream is the same.
+   */
+  private async _retrieveLocalStream({
+    afterRecovery = false,
+  }: { afterRecovery?: boolean } = {}) {
     if (streamIsValid(this.options.localStream)) {
       return this.options.localStream;
     }

@@ -33,9 +33,11 @@ const makePeer = (localStream?: MediaStream) => {
 const retrieve = (peer: Peer, afterRecovery?: boolean) =>
   (
     peer as unknown as {
-      _retrieveLocalStream(afterRecovery?: boolean): Promise<MediaStream>;
+      _retrieveLocalStream(options?: {
+        afterRecovery?: boolean;
+      }): Promise<MediaStream>;
     }
-  )._retrieveLocalStream(afterRecovery);
+  )._retrieveLocalStream({ afterRecovery });
 
 /** media_permission: the Peer reports each getUserMedia answer to the call's telemetry. */
 describe('Peer media access telemetry', () => {

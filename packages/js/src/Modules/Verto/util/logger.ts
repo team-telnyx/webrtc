@@ -90,6 +90,17 @@ function toSerializable(value: unknown): unknown {
   return { value: String(value) };
 }
 
+let forwardFailureReported = false;
+/** The first telemetry log-forwarding failure, once, straight to the console. */
+const reportForwardFailure = (error: unknown) => {
+  if (forwardFailureReported) return;
+  forwardFailureReported = true;
+  console.warn(
+    `${datetime()} - Call report telemetry: forwarding SDK logs failed`,
+    error
+  );
+};
+
 const originalFactory = logger.methodFactory;
 logger.methodFactory = (methodName, logLevel, loggerName) => {
   const rawMethod = originalFactory(methodName, logLevel, loggerName);
@@ -132,8 +143,13 @@ logger.methodFactory = (methodName, logLevel, loggerName) => {
     }
 
     // Call Report V2: every SDK line goes to the live telemetry clients
-    // (filtered and sanitized there; never throws).
-    forwardSdkLog(methodName, logArgs);
+    // (filtered and sanitized there). Guarded anyway: telemetry must never
+    // break logging. Not through the logger (it would forward itself).
+    try {
+      forwardSdkLog(methodName, logArgs);
+    } catch (error) {
+      reportForwardFailure(error);
+    }
   };
 };
 
