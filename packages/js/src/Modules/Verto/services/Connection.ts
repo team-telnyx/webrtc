@@ -23,6 +23,7 @@ import {
   getReconnectToken,
   getReconnectTokenCanaryRtcServer,
   getReconnectTokenRegion,
+  isReconnectSessionIdFresh,
   setReconnectToken,
 } from '../util/reconnect';
 import { GatewayStateType } from '../webrtc/constants';
@@ -194,15 +195,29 @@ export default class Connection {
     }
 
     const reconnectTokenRegion = this.session.reconnectTokenRegion ?? null;
+    // The region the replacement voice_sdk_id is stored under.
+    let regionForStoredToken = regionForConnection;
     if (
       websocketUrl.searchParams.has('voice_sdk_id') &&
       regionForConnection !== reconnectTokenRegion
     ) {
-      websocketUrl.searchParams.delete('voice_sdk_id');
-      logger.debug('Region changed. Refreshing voice_sdk_id', {
-        previous: reconnectTokenRegion,
-        current: regionForConnection,
-      });
+      if (isReconnectSessionIdFresh()) {
+        // A fresh session id means calls may still be live on the server the
+        // stored voice_sdk_id names; only that server can resume them. Keep
+        // the id (and its region) so the login resumes there, the same way
+        // the signaling proxy keeps a foreign id for a session resume.
+        regionForStoredToken = reconnectTokenRegion;
+        logger.debug(
+          'Region changed. Keeping voice_sdk_id for the session resume',
+          { previous: reconnectTokenRegion, current: regionForConnection }
+        );
+      } else {
+        websocketUrl.searchParams.delete('voice_sdk_id');
+        logger.debug('Region changed. Refreshing voice_sdk_id', {
+          previous: reconnectTokenRegion,
+          current: regionForConnection,
+        });
+      }
     }
 
     // Snapshot the owning session's voice_sdk_id for call report uploads.
@@ -245,7 +260,7 @@ export default class Connection {
       this._registerSocketEvents(
         this._wsClient,
         canaryRtcServerForConnection,
-        regionForConnection
+        regionForStoredToken
       );
     } catch (error) {
       this.session._registrationTimings?.mark('WebSocket construction failed');

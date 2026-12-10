@@ -17,6 +17,7 @@ import {
   getReconnectToken,
   getReconnectTokenCanaryRtcServer,
   getReconnectTokenRegion,
+  isReconnectSessionIdFresh,
   setReconnectToken,
 } from '../../util/reconnect';
 
@@ -26,6 +27,7 @@ jest.mock('../../util/reconnect', () => ({
   getReconnectToken: jest.fn(() => null),
   getReconnectTokenCanaryRtcServer: jest.fn(() => undefined),
   getReconnectTokenRegion: jest.fn(() => null),
+  isReconnectSessionIdFresh: jest.fn(() => false),
   setReconnectToken: jest.fn(),
 }));
 
@@ -254,8 +256,35 @@ describe('Connection - Safety Timeout', () => {
       });
 
       afterEach(() => {
-        // mockReturnValue survives jest.clearAllMocks(); leave the default.
+        // mockReturnValue survives jest.clearAllMocks(); leave the defaults.
         (getReconnectTokenRegion as jest.Mock).mockReturnValue(null);
+        (isReconnectSessionIdFresh as jest.Mock).mockReturnValue(false);
+      });
+
+      it('keeps the stored voice_sdk_id across a region change while the session id is fresh, under its original region', () => {
+        (getReconnectTokenRegion as jest.Mock).mockReturnValue('us-central');
+        (isReconnectSessionIdFresh as jest.Mock).mockReturnValue(true);
+        mockSession.options.region = 'me';
+
+        connection.connect();
+
+        expect(currentWebSocketUrl().searchParams.get('voice_sdk_id')).toBe(
+          'stored-voice-sdk-id'
+        );
+        expect(logger.debug).toHaveBeenCalledWith(
+          'Region changed. Keeping voice_sdk_id for the session resume',
+          { previous: 'us-central', current: 'me' }
+        );
+
+        const ws = (connection as any)._wsClient as MockWebSocket;
+        ws.simulateMessage({ voice_sdk_id: 'stored-voice-sdk-id' });
+
+        expect(setReconnectToken).toHaveBeenCalledWith(
+          'stored-voice-sdk-id',
+          undefined,
+          'us-central'
+        );
+        expect(mockSession.reconnectTokenRegion).toBe('us-central');
       });
 
       it('reuses the stored voice_sdk_id while the session stays unpinned', () => {
