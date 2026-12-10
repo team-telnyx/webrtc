@@ -8,6 +8,7 @@ const tmpMap = {
   callerName: 'caller_id_name',
   callerNumber: 'caller_id_number',
   customHeaders: 'custom_headers',
+  linkTo: 'link_to',
 };
 
 export default abstract class BaseRequest extends BaseMessage {

@@ -333,6 +333,17 @@ client.newCall({
 });
 ```
 
+### Linking a call to an existing call
+
+Pass `linkTo` with the `call_control_id` of a call that is already in progress on Telnyx (for example the customer leg of a contact-center call). The SDK sends it as `link_to` on the invite so Telnyx can place the new call on the same media instance as the linked call. Nothing is sent when `linkTo` is not set.
+
+```js
+client.newCall({
+  destinationNumber: 'sip:agent-queue@sip.telnyx.com',
+  linkTo: 'v3:7Jg2kd8bK9u2Q0qWw1yGgQgQ8p0M3wZtVt3dX5cZ9n9mYy6w8f6rQg',
+});
+```
+
 ### Getting the Registration State
 
 To retrieve the registration state from the server gateway you can

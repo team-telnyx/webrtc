@@ -561,6 +561,20 @@ export interface ICallOptions {
   debugOutput?: 'socket' | 'file';
 
   /**
+   * `call_control_id` of an existing Telnyx call to link this call to.
+   * Sent as `link_to` on the invite so Telnyx can place both calls on the same
+   * media instance. Omitted from the invite when unset.
+   *
+   * ```js
+   * client.newCall({
+   *   destinationNumber: 'sip:agent-queue@sip.telnyx.com',
+   *   linkTo: 'v3:7Jg2kd8bK9u2Q0qWw1yGgQgQ8p0M3wZtVt3dX5cZ9n9mYy6w8f6rQg',
+   * });
+   * ```
+   */
+  linkTo?: string;
+
+  /**
    * Preferred codecs for the call, as entries from
    * `RTCRtpReceiver.getCapabilities('audio').codecs`.
    */
