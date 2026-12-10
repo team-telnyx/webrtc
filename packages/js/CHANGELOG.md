@@ -1,7 +1,5 @@
 ## [2.29.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.3...webrtc/v2.29.0) (2026-12-10)
 
-Supersedes 2.28.4, which is deprecated on npm.
-
 - feat(js): add linkTo call option sent as link_to on the invite (#848)
 - fix(reconnect): drop the stored voice_sdk_id when the pinned region changes (#836)
 - fix(reconnect): keep the stored voice_sdk_id across a region change while the session id is fresh (#852)
