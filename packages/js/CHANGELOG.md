@@ -1,3 +1,7 @@
+## [2.28.4-beta.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.3...webrtc/v2.28.4-beta.0) (2026-12-10)
+
+- fix(reconnect): drop the stored voice_sdk_id when the pinned region changes (#836)
+- feat(js): add linkTo call option sent as link_to on the invite (#848)
 ## [2.28.3](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.2...webrtc/v2.28.3) (2026-12-01)
 
 - fix(js): report packetRate in packets per second (@peermetrics/webrtc-stats 5.9.0) (#839)
