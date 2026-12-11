@@ -61,6 +61,7 @@
 - [FunctionCallItem](#functioncallitem)
 - [FunctionCallOutputItem](#functioncalloutputitem)
 - [IAIConversationMessageEvent](#iaiconversationmessageevent)
+- [ICallWarningDetails](#icallwarningdetails)
 - [ISendAIConversationMessageOptions](#isendaiconversationmessageoptions)
 - [RecordingTrackKind](#recordingtrackkind)
 - [ResponseAudioStreamSubscribeItem](#responseaudiostreamsubscribeitem)
@@ -83,6 +84,8 @@
 - [buildPreCallNetworkReport](#buildprecallnetworkreport)
 - [buildVerdict](#buildverdict)
 - [callMarkName](#callmarkname)
+- [callTelemetry](#calltelemetry)
+- [callWarning](#callwarning)
 - [clearCallMarks](#clearcallmarks)
 - [collectCallEstablishmentTimings](#collectcallestablishmenttimings)
 - [compareIceServers](#compareiceservers)
@@ -95,6 +98,12 @@
 - [isFunctionCallParams](#isfunctioncallparams)
 - [isTurnIceServer](#isturniceserver)
 - [logCallEstablishmentTimings](#logcallestablishmenttimings)
+- [observeCallMarks](#observecallmarks)
+- [readCallMarks](#readcallmarks)
+- [releaseTelemetry](#releasetelemetry)
+- [retainTelemetry](#retaintelemetry)
+- [startTelemetry](#starttelemetry)
+- [telemetryOf](#telemetryof)
 
 ## Type Aliases
 
@@ -237,6 +246,22 @@ Represents an inbound `ai_conversation` JSON-RPC message from the backend.
 | `method`        | `"ai_conversation"`                             | The method of the JSON-RPC message (always "ai_conversation"). |
 | `params`        | [`AIConversationParams`](#aiconversationparams) | The params of the ai_conversation message.                     |
 | `voice_sdk_id?` | `string`                                        | Voice SDK ID for correlation, if present.                      |
+
+---
+
+### ICallWarningDetails
+
+Ƭ **ICallWarningDetails**: `Object`
+
+The measurement that tripped a quality warning (telemetry call_warning).
+
+#### Type declaration
+
+| Name        | Type     |
+| :---------- | :------- |
+| `metric`    | `string` |
+| `threshold` | `number` |
+| `value`     | `number` |
 
 ---
 
@@ -560,6 +585,45 @@ from being picked up by a subsequent call's timing collection.
 
 ---
 
+### callTelemetry
+
+▸ **callTelemetry**(`call`, `session`): `default`
+
+A call's telemetry; null when telemetry is off.
+
+#### Parameters
+
+| Name      | Type       |
+| :-------- | :--------- |
+| `call`    | `CallHost` |
+| `session` | `unknown`  |
+
+#### Returns
+
+`default`
+
+---
+
+### callWarning
+
+▸ **callWarning**(`events`, `warning`, `details?`): `void`
+
+A call's warning through its own telemetry (with the call's timing).
+
+#### Parameters
+
+| Name       | Type             |
+| :--------- | :--------------- |
+| `events`   | `default`        |
+| `warning`  | `SdkWarning`     |
+| `details?` | `WarningDetails` |
+
+#### Returns
+
+`void`
+
+---
+
 ### clearCallMarks
 
 ▸ **clearCallMarks**(`callId`): `void`
@@ -781,3 +845,124 @@ Log call establishment timings as a readable table.
 #### Returns
 
 `void`
+
+---
+
+### observeCallMarks
+
+▸ **observeCallMarks**(`callId`, `observer`): () => `void`
+
+Calls `observer` with the call's marks each time they are about to be
+cleared. Returns the function that stops observing. One observer per call
+ID: the newest wins (a reattached call reuses the ID).
+
+#### Parameters
+
+| Name       | Type                                                |
+| :--------- | :-------------------------------------------------- |
+| `callId`   | `string`                                            |
+| `observer` | (`marks`: `Record`\<`string`, `number`\>) => `void` |
+
+#### Returns
+
+`fn`
+
+▸ (): `void`
+
+##### Returns
+
+`void`
+
+---
+
+### readCallMarks
+
+▸ **readCallMarks**(`callId`): `Record`\<`string`, `number`\>
+
+Every mark of the call that exists now, by suffix: its performance.now() time.
+
+#### Parameters
+
+| Name     | Type     |
+| :------- | :------- |
+| `callId` | `string` |
+
+#### Returns
+
+`Record`\<`string`, `number`\>
+
+---
+
+### releaseTelemetry
+
+▸ **releaseTelemetry**(`session`): `void`
+
+Stops routing the session's telnyx.warning events to telemetry (the
+instance failed to construct or disconnected), so the module-level map does
+not keep it alive. The session's own telemetry is untouched.
+
+#### Parameters
+
+| Name           | Type     |
+| :------------- | :------- |
+| `session`      | `Object` |
+| `session.uuid` | `string` |
+
+#### Returns
+
+`void`
+
+---
+
+### retainTelemetry
+
+▸ **retainTelemetry**(`session`): `void`
+
+Routes the session's warnings to telemetry again (connect after disconnect).
+
+#### Parameters
+
+| Name           | Type     |
+| :------------- | :------- |
+| `session`      | `Object` |
+| `session.uuid` | `string` |
+
+#### Returns
+
+`void`
+
+---
+
+### startTelemetry
+
+▸ **startTelemetry**(`session`): `SessionTelemetry` \| `null`
+
+Telemetry of a new SDK instance (sdk_creation_started); null when off.
+
+#### Parameters
+
+| Name      | Type                                  |
+| :-------- | :------------------------------------ |
+| `session` | `SessionHost` & \{ `uuid`: `string` } |
+
+#### Returns
+
+`SessionTelemetry` \| `null`
+
+---
+
+### telemetryOf
+
+▸ **telemetryOf**(`session`): `default`
+
+The session's telemetry hooks; undefined when telemetry is off.
+
+#### Parameters
+
+| Name      | Type      |
+| :-------- | :-------- |
+| `session` | `unknown` |
+
+#### Returns
+
+`default`

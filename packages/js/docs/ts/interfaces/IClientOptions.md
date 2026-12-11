@@ -38,6 +38,7 @@ IClientOptions
 - [rtcPort](#rtcport)
 - [skipLastVoiceSdkId](#skiplastvoicesdkid)
 - [skipTrailing](#skiptrailing)
+- [telemetry](#telemetry)
 - [trickleIce](#trickleice)
 - [useCanaryRtcServer](#usecanaryrtcserver)
 
@@ -545,6 +546,16 @@ lookup used for trailing target selection.
 ```ts
 false;
 ```
+
+---
+
+### telemetry
+
+• `Optional` **telemetry**: `ITelemetryOptions`
+
+Call Report V2 telemetry (beta): one message per event. On by default: each
+message goes to the telemetry socket only. `console: true` also prints it
+after "[CR2 telemetry]"; `enabled: false` switches it off.
 
 ---
 
