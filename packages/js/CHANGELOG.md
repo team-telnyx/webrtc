@@ -1,3 +1,6 @@
+## [3.0.0-beta.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.29.0...webrtc/v3.0.0-beta.0) (2026-12-11)
+
+- feat(js): add Call Report V2 telemetry over its own socket (beta) (#799)
 ## [2.29.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.3...webrtc/v2.29.0) (2026-12-10)
 
 - feat(js): add linkTo call option sent as link_to on the invite (#848)
