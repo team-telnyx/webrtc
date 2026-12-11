@@ -2,6 +2,7 @@ import Call from '../Modules/Verto/webrtc/Call';
 import {
   Environment,
   INotificationEventData,
+  ITelemetryOptions,
 } from '../Modules/Verto/util/interfaces';
 import { IPreferredCodec } from '../Modules/Verto/webrtc/interfaces';
 
@@ -271,6 +272,12 @@ export interface IClientOptions {
    */
   maxReconnectAttempts?: number;
 
+  /**
+   * Call Report V2 telemetry (beta): one message per event. On by default: each
+   * message goes to the telemetry socket only. `console: true` also prints it
+   * after "[CR2 telemetry]"; `enabled: false` switches it off.
+   */
+  telemetry?: ITelemetryOptions;
   /**
    * Enable automatic call quality reporting to voice-sdk-proxy.
    * When enabled, WebRTC stats are collected periodically during calls

@@ -1177,6 +1177,46 @@ describe('Call', () => {
     });
   });
 
+  describe('Call Report V2 call_state', () => {
+    it('sends the SDK state names even when the app maps call.state in its notification handler', () => {
+      const onState = jest.fn();
+      const afterState = jest.fn();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (call as any)._callTelemetry = {
+        onState,
+        afterState,
+        end: jest.fn(() => Promise.resolve()),
+      };
+      // An app handler calling TelnyxRTC.telnyxStateCall(call), as documented.
+      const handler = () => Call.setStateTelnyx(call);
+      register(SwEvent.Notification, handler, call.id);
+
+      call.setState(State.Ringing);
+      call.setState(State.Answering);
+      call.setState(State.Active);
+      call.setState(State.Hangup);
+      call.setState(State.Destroy);
+
+      expect(onState.mock.calls).toEqual([
+        ['ringing', 'new'],
+        ['answering', 'ringing'],
+        ['active', 'answering'],
+        ['hangup', 'active'],
+        ['destroy', 'hangup'],
+      ]);
+      expect(afterState.mock.calls.map(([state]) => state)).toEqual([
+        'ringing',
+        'answering',
+        'active',
+        'hangup',
+        'destroy',
+      ]);
+      // The app still sees its own names.
+      expect(call.state).toEqual('done');
+      deRegister(SwEvent.Notification, handler, call.id);
+    });
+  });
+
   describe('setStateTelnyx', () => {
     it('should return null if call is null', () => {
       const localCall = Call.setStateTelnyx(undefined);

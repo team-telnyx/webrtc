@@ -29,6 +29,9 @@ describe('Token expiry logic', () => {
       host: 'example.telnyx.com',
       login: 'login',
       password: 'password',
+      // Token expiry only: the telemetry socket's own timers would keep
+      // jest.runAllTimers() looping.
+      telemetry: { enabled: false },
       ...overrides,
     });
     instance.connection = Connection.default();
@@ -105,13 +108,14 @@ describe('Token expiry logic', () => {
       // Should NOT fire immediately
       expect(warningHandler).not.toHaveBeenCalled();
 
-      // Advance to just before the scheduled time
+      // Advance to just before the scheduled time. `exp` is whole seconds
+      // (nowSec() floors), so the real delay is up to 1 s shorter than delayMs.
       const delayMs = (expiresInSec - TOKEN_EXPIRY_WARNING_SECONDS) * 1000;
-      jest.advanceTimersByTime(delayMs - 100);
+      jest.advanceTimersByTime(delayMs - 1100);
       expect(warningHandler).not.toHaveBeenCalled();
 
       // Advance past the scheduled time
-      jest.advanceTimersByTime(200);
+      jest.advanceTimersByTime(1200);
       expect(warningHandler).toHaveBeenCalledTimes(1);
 
       const { warning } = warningHandler.mock.calls[0][0];
