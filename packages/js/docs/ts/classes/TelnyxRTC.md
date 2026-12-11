@@ -49,6 +49,7 @@ client.off('telnyx.notification');
 - [\_registrationTimings](#_registrationtimings)
 - [callReportVoiceSdkId](#callreportvoicesdkid)
 - [reconnectTokenCanaryRtcServer](#reconnecttokencanaryrtcserver)
+- [reconnectTokenRegion](#reconnecttokenregion)
 - [reconnectTokenVoiceSdkId](#reconnecttokenvoicesdkid)
 
 ### Accessors
@@ -207,6 +208,18 @@ Canary routing override associated with the persisted voice_sdk_id.
 #### Inherited from
 
 TelnyxRTCClient.reconnectTokenCanaryRtcServer
+
+---
+
+### reconnectTokenRegion
+
+• **reconnectTokenRegion**: `string`
+
+The pinned `region` the persisted voice_sdk_id was issued under (`null`: unpinned).
+
+#### Inherited from
+
+TelnyxRTCClient.reconnectTokenRegion
 
 ---
 
@@ -1268,6 +1281,17 @@ const PCMACodec = allCodecs.find((c) =>
 client.newCall({
   destinationNumber: 'xxx',
   preferred_codecs: [PCMACodec],
+});
+```
+
+### Linking a call to an existing call
+
+Pass `linkTo` with the `call_control_id` of a call that is already in progress on Telnyx (for example the customer leg of a contact-center call). The SDK sends it as `link_to` on the invite so Telnyx can place the new call on the same media instance as the linked call. Nothing is sent when `linkTo` is not set.
+
+```js
+client.newCall({
+  destinationNumber: 'sip:agent-queue@sip.telnyx.com',
+  linkTo: 'v3:7Jg2kd8bK9u2Q0qWw1yGgQgQ8p0M3wZtVt3dX5cZ9n9mYy6w8f6rQg',
 });
 ```
 

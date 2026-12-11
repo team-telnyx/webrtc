@@ -18,6 +18,7 @@ ICallOptions
 - [iceServers](#iceservers)
 - [id](#id)
 - [keepConnectionAliveOnSocketClose](#keepconnectionaliveonsocketclose)
+- [linkTo](#linkto)
 - [localElement](#localelement)
 - [localStream](#localstream)
 - [mediaSettings](#mediasettings)
@@ -161,6 +162,23 @@ when the WebSocket connection is closed unexpectedly (e.g. network interruption,
 
 ---
 
+### linkTo
+
+• `Optional` **linkTo**: `string`
+
+`call_control_id` of an existing Telnyx call to link this call to.
+Sent as `link_to` on the invite so Telnyx can place both calls on the same
+media instance. Omitted from the invite when unset.
+
+```js
+client.newCall({
+  destinationNumber: 'sip:agent-queue@sip.telnyx.com',
+  linkTo: 'v3:7Jg2kd8bK9u2Q0qWw1yGgQgQ8p0M3wZtVt3dX5cZ9n9mYy6w8f6rQg',
+});
+```
+
+---
+
 ### localElement
 
 • `Optional` **localElement**: `string` \| `HTMLMediaElement`
@@ -210,7 +228,7 @@ Overrides client's default `telnyx.notification` handler for this call.
 
 ### preferred_codecs
 
-• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://github.com/team-telnyx/webrtc/tree/main/packages/js/docs/ts/interfaces/IPreferredCodec.md)[]
+• `Optional` **preferred_codecs**: [`IPreferredCodec`](https://developers.telnyx.com/development/webrtc/js-sdk/interfaces/ipreferredcodec)[]
 
 Preferred codecs for the call, as entries from
 `RTCRtpReceiver.getCapabilities('audio').codecs`.

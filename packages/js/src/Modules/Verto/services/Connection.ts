@@ -22,6 +22,8 @@ import logger from '../util/logger';
 import {
   getReconnectToken,
   getReconnectTokenCanaryRtcServer,
+  getReconnectTokenRegion,
+  isReconnectSessionIdFresh,
   setReconnectToken,
 } from '../util/reconnect';
 import { GatewayStateType } from '../webrtc/constants';
@@ -47,6 +49,10 @@ const WS_STATE = {
  * reasons including network changes, browser bugs, or system sleep.
  */
 const CLOSE_SAFETY_TIMEOUT_MS = 5000;
+
+/** The `region` option as a comparable value: a non-empty string, else `null`. */
+const pinnedRegion = (region: unknown): string | null =>
+  typeof region === 'string' && region.trim() !== '' ? region.trim() : null;
 
 export default class Connection {
   public previousGatewayState = '';
@@ -144,9 +150,14 @@ export default class Connection {
       this.session.reconnectTokenVoiceSdkId = storedReconnectToken;
       this.session.reconnectTokenCanaryRtcServer =
         getReconnectTokenCanaryRtcServer();
+      this.session.reconnectTokenRegion = getReconnectTokenRegion();
     }
     let reconnectToken = this.session.reconnectTokenVoiceSdkId;
     let canaryRtcServerForConnection: boolean | undefined;
+    // The region this connection is pinned to (`null` on the default host).
+    // A stored voice_sdk_id names a media server picked for the region it was
+    // issued under, so it is only presented again for that same region.
+    const regionForConnection = pinnedRegion(this.session.options.region);
 
     if (this.session.options.rtcIp && this.session.options.rtcPort) {
       reconnectToken = null;
@@ -180,6 +191,32 @@ export default class Connection {
         logger.debug('Canary routing changed. Refreshing voice_sdk_id', {
           previous: this.session.reconnectTokenCanaryRtcServer,
           current: canaryRtcServerForConnection,
+        });
+      }
+    }
+
+    const reconnectTokenRegion = this.session.reconnectTokenRegion ?? null;
+    // The region the replacement voice_sdk_id is stored under.
+    let regionForStoredToken = regionForConnection;
+    if (
+      websocketUrl.searchParams.has('voice_sdk_id') &&
+      regionForConnection !== reconnectTokenRegion
+    ) {
+      if (isReconnectSessionIdFresh()) {
+        // A fresh session id means calls may still be live on the server the
+        // stored voice_sdk_id names; only that server can resume them. Keep
+        // the id (and its region) so the login resumes there, the same way
+        // the signaling proxy keeps a foreign id for a session resume.
+        regionForStoredToken = reconnectTokenRegion;
+        logger.debug(
+          'Region changed. Keeping voice_sdk_id for the session resume',
+          { previous: reconnectTokenRegion, current: regionForConnection }
+        );
+      } else {
+        websocketUrl.searchParams.delete('voice_sdk_id');
+        logger.debug('Region changed. Refreshing voice_sdk_id', {
+          previous: reconnectTokenRegion,
+          current: regionForConnection,
         });
       }
     }
@@ -223,7 +260,11 @@ export default class Connection {
       });
       this.lastInboundAt = 0;
       this._cleanupPendingRequests();
-      this._registerSocketEvents(this._wsClient, canaryRtcServerForConnection);
+      this._registerSocketEvents(
+        this._wsClient,
+        canaryRtcServerForConnection,
+        regionForStoredToken
+      );
     } catch (error) {
       this.session._registrationTimings?.mark('WebSocket construction failed');
       logger.error('WebSocket connection failed:', error);
@@ -379,7 +420,8 @@ export default class Connection {
 
   private _registerSocketEvents(
     ws: WebSocket,
-    canaryRtcServerForConnection: boolean | undefined
+    canaryRtcServerForConnection: boolean | undefined,
+    regionForConnection: string | null
   ): void {
     // Capture the generation at registration time — when this socket's
     // event handlers are being attached — not at event-dispatch time.
@@ -513,7 +555,8 @@ export default class Connection {
           ws,
           msg,
           registeredGeneration,
-          canaryRtcServerForConnection
+          canaryRtcServerForConnection,
+          regionForConnection
         );
       } finally {
         telemetryOf(this.session)?.receivedFrameDone(received);
@@ -526,7 +569,8 @@ export default class Connection {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     msg: any,
     registeredGeneration: number,
-    canaryRtcServerForConnection: boolean | undefined
+    canaryRtcServerForConnection: boolean | undefined,
+    regionForConnection: string | null
   ): void {
     const isCurrentSocket =
       ws === this._wsClient &&
@@ -539,7 +583,12 @@ export default class Connection {
       this.session.callReportVoiceSdkId = msg.voice_sdk_id;
       this.session.reconnectTokenVoiceSdkId = msg.voice_sdk_id;
       this.session.reconnectTokenCanaryRtcServer = canaryRtcServerForConnection;
-      setReconnectToken(msg.voice_sdk_id, canaryRtcServerForConnection);
+      this.session.reconnectTokenRegion = regionForConnection;
+      setReconnectToken(
+        msg.voice_sdk_id,
+        canaryRtcServerForConnection,
+        regionForConnection
+      );
     }
     this._unsetTimer(msg.id);
     logger.debug('RECV: \n', JSON.stringify(msg, null, 2), '\n');

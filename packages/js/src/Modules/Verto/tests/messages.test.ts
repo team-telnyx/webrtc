@@ -150,6 +150,26 @@ describe('Messages', function () {
         );
         expect(message).toEqual(res);
       });
+
+      it('should send linkTo as link_to and omit it when unset', function () {
+        const withLink = new Invite({
+          sessid: '123456789',
+          sdp: '<SDP>',
+          dialogParams: { callerId: 'test', linkTo: 'v3:abc' },
+        }).request;
+        expect(withLink.params.dialogParams).toEqual({
+          callerId: 'test',
+          link_to: 'v3:abc',
+        });
+
+        const withoutLink = new Invite({
+          sessid: '123456789',
+          sdp: '<SDP>',
+          dialogParams: { callerId: 'test' },
+        }).request;
+        expect(withoutLink.params.dialogParams).not.toHaveProperty('link_to');
+        expect(withoutLink.params.dialogParams).not.toHaveProperty('linkTo');
+      });
     });
 
     describe('Answer', function () {
