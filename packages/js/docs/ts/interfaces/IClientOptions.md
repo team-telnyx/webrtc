@@ -183,15 +183,23 @@ and submitted as intermediate reports while the call is active.
 • `Optional` **debug**: `boolean`
 
 Enable debug mode for this client.
-This will gather WebRTC debugging information.
+
+Prints the SDK's debug-level logs to the browser console and collects
+WebRTC stats for every call. The stats are delivered through the
+`telnyx.stats.frame` and `telnyx.stats.report` events.
 
 ---
 
 ### debugOutput
 
-• `Optional` **debugOutput**: `"file"` \| `"socket"`
+• `Optional` **debugOutput**: `"file"` \| `"console"`
 
-Debug output option
+Where debug output goes while `debug` is on.
+
+- `'console'` (default): debug logs are written to the browser console.
+- `'file'`: debug logs are written to the browser console, and when a
+  call ends the browser also downloads that call's WebRTC stats as a
+  JSON file.
 
 ---
 

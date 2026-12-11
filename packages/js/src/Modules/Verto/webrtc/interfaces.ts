@@ -91,7 +91,7 @@ export interface IVertoCallOptions {
    */
   linkTo?: string;
   debug?: boolean;
-  debugOutput?: 'socket' | 'file';
+  debugOutput?: 'console' | 'file';
   preferred_codecs?: IPreferredCodec[];
   /**
    * When true and audio is false (no microphone), add a recvonly audio

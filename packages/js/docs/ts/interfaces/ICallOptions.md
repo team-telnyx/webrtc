@@ -108,13 +108,23 @@ Identity headers (`From`, `P-Asserted-Identity`) cannot be set here — the call
 
 Enable debug mode for this call.
 
+Collects WebRTC stats for this call and delivers them through the
+`telnyx.stats.frame` and `telnyx.stats.report` events. To also print
+debug logs to the console, set `debug` on the client.
+
 ---
 
 ### debugOutput
 
-• `Optional` **debugOutput**: `"file"` \| `"socket"`
+• `Optional` **debugOutput**: `"file"` \| `"console"`
 
-Output debug logs to a file.
+Where debug output for this call goes while `debug` is on.
+
+- `'console'` (default): debug logs are written to the browser console.
+  Debug-level logs print when `debug` is on for the client.
+- `'file'`: debug logs are written to the browser console, and when the
+  call ends the browser also downloads the call's WebRTC stats as a
+  JSON file.
 
 ---
 

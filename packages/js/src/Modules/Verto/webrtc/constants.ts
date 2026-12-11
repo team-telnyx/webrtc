@@ -92,7 +92,7 @@ export const DEFAULT_CALL_OPTIONS: IVertoCallOptions = {
   audio: true,
   useStereo: false,
   debug: false,
-  debugOutput: 'socket',
+  debugOutput: 'console',
   attach: false,
   screenShare: false,
   userVariables: {},
