@@ -51,6 +51,7 @@ client.off('telnyx.notification');
 - [reconnectTokenCanaryRtcServer](#reconnecttokencanaryrtcserver)
 - [reconnectTokenRegion](#reconnecttokenregion)
 - [reconnectTokenVoiceSdkId](#reconnecttokenvoicesdkid)
+- [telemetry](#telemetry)
 
 ### Accessors
 
@@ -83,6 +84,7 @@ client.off('telnyx.notification');
 - [hasActiveCall](#hasactivecall)
 - [login](#login)
 - [logout](#logout)
+- [markSocketAlive](#marksocketalive)
 - [newCall](#newcall)
 - [off](#off)
 - [on](#on)
@@ -97,6 +99,7 @@ client.off('telnyx.notification');
 - [runPreCall](#runprecall)
 - [serverDisconnect](#serverdisconnect)
 - [setAudioSettings](#setaudiosettings)
+- [setPingReceived](#setpingreceived)
 - [startSignalingHealthMonitor](#startsignalinghealthmonitor)
 - [stopSignalingHealthMonitor](#stopsignalinghealthmonitor)
 - [triggerIceRestart](#triggericerestart)
@@ -232,6 +235,18 @@ Persisted voice_sdk_id whose routing association is owned by this session.
 #### Inherited from
 
 TelnyxRTCClient.reconnectTokenVoiceSdkId
+
+---
+
+### telemetry
+
+• **telemetry**: `ITelemetryCapture` = `null`
+
+Call Report V2 telemetry (capture mode frames); null when off.
+
+#### Inherited from
+
+TelnyxRTCClient.telemetry
 
 ## Accessors
 
@@ -1156,6 +1171,24 @@ TelnyxRTCClient.logout
 
 ---
 
+### markSocketAlive
+
+▸ **markSocketAlive**(): `void`
+
+Any inbound message proves the socket is alive: same keepalive effect as
+setPingReceived(), without the "Ping received" line (V1 printed it after
+every server request).
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+TelnyxRTCClient.markSocketAlive
+
+---
+
 ### newCall
 
 ▸ **newCall**(`options`): [`Call`](https://developers.telnyx.com/development/webrtc/js-sdk/classes/call)
@@ -1869,6 +1902,23 @@ const constraints = await client.setAudioSettings({
 #### Inherited from
 
 TelnyxRTCClient.setAudioSettings
+
+---
+
+### setPingReceived
+
+▸ **setPingReceived**(): `void`
+
+A server telnyx_rtc.ping arrived. Its log line is the keepalive line that
+telemetry drops by exact match (contract 1.7): log it only here.
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+TelnyxRTCClient.setPingReceived
 
 ---
 

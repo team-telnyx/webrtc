@@ -1,3 +1,31 @@
+## [3.0.0-beta.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.29.0...webrtc/v3.0.0-beta.0) (2026-12-11)
+
+### Breaking changes
+
+- **Call Report V2 telemetry is on by default** (#799). Every `new TelnyxRTC()` now opens a second WebSocket, separate from the signaling socket, to the Telnyx telemetry service (`wss://rtc-telemetry.telnyx.com`, or `wss://rtc-telemetrydev.telnyx.com` with `env: 'development'`). This is why the major version changed: an app that restricts outbound connections (for example with a Content Security Policy `connect-src` list) must allow this host, or turn telemetry off. Calls never depend on telemetry: if the socket can't connect or the service turns it off, calls work as before.
+
+### Features
+
+- **Call Report V2 telemetry (beta)** (#799): The SDK now records what happens in the client and in each call and sends it, one event at a time as it happens, to Telnyx. Telnyx support uses these reports to troubleshoot calls by call ID, `voice_sdk_id` or SDK instance. Version 2 replaces the call report that is uploaded once at the end of a call (V1, `enableCallReports`, posted to `/call_report`). V1 keeps working unchanged for now.
+  - **What is sent:** client events (creation, connect and login, network and app state changes, device and audio preference changes, signaling socket and messages, gateway checks, SDK log lines, warnings and errors) and call events (call started, every state change, ICE candidates, codec and candidate pair changes, `getStats()` metrics every second, quality warnings, call setup timings, and call ended with totals). Passwords and tokens are removed before sending. Events go as binary Protobuf frames (`telnyx.webrtc.telemetry.v2`).
+  - **How it works:** the telemetry socket logs in with the same credentials you pass to `TelnyxRTC`. It opens when the client is created and closes after `disconnect()`, when the page is hidden, or after 5 minutes with nothing to send. Events wait in memory while it is not logged in (at most 1,000 events). Each client has a random `sdkInstanceId` (UUID) that it keeps across reconnects. While telemetry is on, the signaling `login` and `anonymous_login` also carry `sdk_instance_id` and `telemetry_enabled`, so the server side of the call joins the same report.
+  - **Turning it off:** pass `telemetry: { enabled: false }`. Nothing is recorded or sent, and the signaling login carries neither field. A client that only uses anonymous login is off unless it asks for capture.
+  - **Other options** (`options.telemetry`, `ITelemetryOptions`):
+
+    ```js
+    new TelnyxRTC({ login_token });                                // default: on, sends to the telemetry socket, prints nothing
+    new TelnyxRTC({ login_token, telemetry: { enabled: false } }); // off
+    new TelnyxRTC({ login_token, telemetry: { url: 'wss://...' } }); // another telemetry socket
+    new TelnyxRTC({ login_token, telemetry: { console: true } });  // also print each event to the console after "[CR2 telemetry]"
+    new TelnyxRTC({ login_token, telemetry: { capture: true } });  // debugging: keep events locally, send nothing
+    ```
+
+    `client.telemetry` gives access to the printed or captured events (`capturedFrames()`, `downloadCapture()`, `flushCapture()`) and the instance's `sdkInstanceId`. It is `null` when telemetry is off. Capture mode can also pass each event to `onFrame`, or save `.jsonl` downloads on a schedule (`capture: { download: true, flushIntervalMs }`).
+  - **New warning 34002 `TELEMETRY_CREDENTIALS_REJECTED`** (`telnyx.warning`): the telemetry service rejected the credentials, so no telemetry is sent. Calls are not affected. The SDK keeps the events in memory and logs in again when it gets new credentials (`client.login({ creds })`). See `docs/error-handling.md`.
+  - **Server switch:** Telnyx can turn telemetry off for a client from the server side. The SDK then logs "Call report telemetry is turned off by the server for this session" once and stops telemetry for that client.
+
+- **"Ping received" debug log** (#799): logged only for a real `telnyx_rtc.ping`, no longer after every server message.
+
 ## [2.29.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.3...webrtc/v2.29.0) (2026-12-10)
 
 - feat(js): add linkTo call option sent as link_to on the invite (#848)
