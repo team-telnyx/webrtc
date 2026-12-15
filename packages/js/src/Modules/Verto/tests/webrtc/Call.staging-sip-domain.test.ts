@@ -26,6 +26,7 @@ async function sentDestination(opts: {
   sipDomain: string | null;
   destinationNumber: string;
   type?: PeerType;
+  attach?: boolean;
 }): Promise<{ method: string; destination: string; call: Call }> {
   const session = new Verto({
     host: 'example.fs.telnyx',
@@ -39,7 +40,10 @@ async function sentDestination(opts: {
     .spyOn(session, 'execute')
     .mockResolvedValue({ node_id: null });
   jest.spyOn(session, 'startSignalingHealthMonitor').mockImplementation();
-  const call = new Call(session, { destinationNumber: opts.destinationNumber });
+  const call = new Call(session, {
+    destinationNumber: opts.destinationNumber,
+    attach: opts.attach,
+  });
   (call as unknown as Internals)._onIceSdp({
     type: opts.type ?? PeerType.Offer,
     sdp,
@@ -106,7 +110,23 @@ describe('outbound destination on a staging session', () => {
     }
   });
 
-  it('does not touch the destination on an answer', async () => {
+  it('rewrites the destination on an attach, which this client starts too', async () => {
+    const { method, destination, call } = await sentDestination({
+      staging: true,
+      sipDomain: 'sipstaging.example.com',
+      destinationNumber: 'x3599',
+      type: PeerType.Answer,
+      attach: true,
+    });
+    try {
+      expect(method).toBe(VertoMethod.Attach);
+      expect(destination).toBe('sip:x3599@sipstaging.example.com');
+    } finally {
+      await call.hangup({}, false);
+    }
+  });
+
+  it('does not touch the destination on the answer to an inbound call', async () => {
     const { method, destination, call } = await sentDestination({
       staging: true,
       sipDomain: 'sipstaging.example.com',

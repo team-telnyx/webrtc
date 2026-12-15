@@ -1882,11 +1882,15 @@ export default abstract class BaseCall implements IWebRTCCall {
    * The dialog params to put on the wire. On a staging session the proxy
    * reports the SIP domain calls must address, so a bare outbound destination
    * ("x3599", "+15550100") goes out as `sip:<destination>@<sip_domain>`; a
-   * destination that already names a host is sent as given. `this.options`
-   * keeps what the app dialled, so the UI and call reports are unchanged.
+   * destination that already names a host is sent as given. Invites and
+   * attaches (both started by this client) are rewritten; the answer to an
+   * inbound call is not. `this.options` keeps what the app dialled, so the UI
+   * and call reports are unchanged.
    */
   private _dialogParamsFor(type: string): IVertoCallOptions {
-    if (type !== PeerType.Offer) return this.options;
+    const clientInitiated =
+      type === PeerType.Offer || this.options.attach === true;
+    if (!clientInitiated) return this.options;
     const { destinationNumber } = this.options;
     const { staging, sipDomain } = this.session;
     if (
