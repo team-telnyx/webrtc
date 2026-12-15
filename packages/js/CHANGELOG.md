@@ -1,3 +1,6 @@
+## [3.0.0-beta.1](https://github.com/team-telnyx/webrtc/compare/webrtc/v3.0.0-beta.0...webrtc/v3.0.0-beta.1) (2026-12-15)
+
+- feat(js): Region.STAGING selects staging.rtc.telnyx.com and keeps the flat TURN names (VSDK-1444) (#856)
 ## [3.0.0-beta.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.29.0...webrtc/v3.0.0-beta.0) (2026-12-11)
 
 ### Breaking changes
