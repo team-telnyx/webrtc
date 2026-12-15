@@ -652,8 +652,16 @@ class VertoHandler {
                   session.region = region;
                 }
 
+                const sipDomain = msg?.result?.params?.sip_domain;
+                if (typeof sipDomain === 'string' && sipDomain) {
+                  session.sipDomain = sipDomain;
+                }
+                // Only a staging proxy sends the flag; a later REGED from a
+                // production proxy (reconnect, region change) clears it.
+                session.staging = msg?.result?.params?.staging === true;
+
                 logger.info(
-                  `Connected to Telnyx — region: ${session.region ?? 'unknown'}, dc: ${session.dc ?? 'unknown'}`
+                  `Connected to Telnyx — region: ${session.region ?? 'unknown'}, dc: ${session.dc ?? 'unknown'}${session.staging ? ' (staging)' : ''}`
                 );
 
                 telemetryOf(session)?.clientReady(msg?.result?.params);

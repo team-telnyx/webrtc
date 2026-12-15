@@ -103,6 +103,10 @@ export default abstract class BaseSession {
   public reconnectTokenRegion: string | null = getReconnectTokenRegion();
   public dc: string | null = null;
   public region: string | null = null;
+  /** SIP domain the proxy reported in REGED (`null` until connected). */
+  public sipDomain: string | null = null;
+  /** `true` when the proxy reported this session as a staging session. */
+  public staging: boolean = false;
 
   public connection: Connection = null;
   /** Call Report V2 telemetry (capture mode frames); null when off. */

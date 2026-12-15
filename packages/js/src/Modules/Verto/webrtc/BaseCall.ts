@@ -1198,8 +1198,10 @@ export default abstract class BaseCall implements IWebRTCCall {
    */
   protected _reportDeviceChanged(kind: 'input' | 'output') {
     const events = telemetryOf(this.session);
-    if (kind === 'input') events?.inputDeviceChanged(this.options.micId, undefined, this.id);
-    else events?.outputDeviceChanged(this.options.speakerId, undefined, this.id);
+    if (kind === 'input')
+      events?.inputDeviceChanged(this.options.micId, undefined, this.id);
+    else
+      events?.outputDeviceChanged(this.options.speakerId, undefined, this.id);
   }
 
   /**
@@ -1876,6 +1878,29 @@ export default abstract class BaseCall implements IWebRTCCall {
     return false;
   }
 
+  /**
+   * The dialog params to put on the wire. On a staging session the proxy
+   * reports the SIP domain calls must address, so a bare outbound destination
+   * ("x3599", "+15550100") goes out as `sip:<destination>@<sip_domain>`; a
+   * destination that already names a host is sent as given. `this.options`
+   * keeps what the app dialled, so the UI and call reports are unchanged.
+   */
+  private _dialogParamsFor(type: string): IVertoCallOptions {
+    if (type !== PeerType.Offer) return this.options;
+    const { destinationNumber } = this.options;
+    const { staging, sipDomain } = this.session;
+    if (
+      !staging ||
+      !sipDomain ||
+      !destinationNumber ||
+      destinationNumber.includes('@')
+    ) {
+      return this.options;
+    }
+    const user = destinationNumber.replace(/^sips?:/i, '');
+    return { ...this.options, destinationNumber: `sip:${user}@${sipDomain}` };
+  }
+
   private _sendIceRestartModify(
     sdp: string,
     options: { trickle?: boolean } = {}
@@ -2044,7 +2069,7 @@ export default abstract class BaseCall implements IWebRTCCall {
     const tmpParams = {
       sessid: this.session.sessionid,
       sdp,
-      dialogParams: this.options,
+      dialogParams: this._dialogParamsFor(type),
       'User-Agent': `Web-${SDK_VERSION}`,
       call_reports_enabled: this.session.options.enableCallReports !== false,
     };
@@ -2155,7 +2180,7 @@ export default abstract class BaseCall implements IWebRTCCall {
     const tmpParams = {
       sessid: this.session.sessionid,
       sdp,
-      dialogParams: this.options,
+      dialogParams: this._dialogParamsFor(type),
       trickle: true,
       'User-Agent': `Web-${SDK_VERSION}`,
       call_reports_enabled: this.session.options.enableCallReports !== false,

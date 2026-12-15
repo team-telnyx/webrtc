@@ -1018,6 +1018,31 @@ describe('VertoHandler', () => {
       expect(instance.region).toBe('eu-west');
     });
 
+    it('should store sip_domain and staging from REGED message params on the session', () => {
+      handler.handleMessage(
+        JSON.parse(
+          '{"jsonrpc":"2.0","id":"db971dc0-d571","result":{"params":{"state":"REGED","sip_domain":"sipstaging.example.com","staging":true},"sessid":"fab032b1-9b27-43fc"}}'
+        )
+      );
+
+      expect(instance.sipDomain).toBe('sipstaging.example.com');
+      expect(instance.staging).toBe(true);
+    });
+
+    it('should clear staging when a later REGED does not carry the flag', () => {
+      instance.staging = true;
+      instance.sipDomain = 'sipstaging.example.com';
+
+      handler.handleMessage(
+        JSON.parse(
+          '{"jsonrpc":"2.0","id":"db971dc0-d571","result":{"params":{"state":"REGED","sip_domain":"sip.example.com"},"sessid":"fab032b1-9b27-43fc"}}'
+        )
+      );
+
+      expect(instance.staging).toBe(false);
+      expect(instance.sipDomain).toBe('sip.example.com');
+    });
+
     it('should store call_report_id from REGED message params on the session', () => {
       handler.handleMessage(
         JSON.parse(
