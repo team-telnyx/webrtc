@@ -1,3 +1,6 @@
+## [2.29.1-beta.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.29.0...webrtc/v2.29.1-beta.0) (2026-12-15)
+
+- feat(js): Region.STAGING selects staging.rtc.telnyx.com and keeps the flat TURN names (VSDK-1444) (#856)
 ## [2.29.0](https://github.com/team-telnyx/webrtc/compare/webrtc/v2.28.3...webrtc/v2.29.0) (2026-12-10)
 
 - feat(js): add linkTo call option sent as link_to on the invite (#848)
