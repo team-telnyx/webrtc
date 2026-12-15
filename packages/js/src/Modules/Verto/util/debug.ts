@@ -2,11 +2,6 @@ import { WebRTCStats } from '@peermetrics/webrtc-stats';
 import { calculateMOS, getQuality } from '../../../utils/mos';
 import { v4 as uuid } from 'uuid';
 import BrowserSession from '../BrowserSession';
-import {
-  DebugReportDataMessage,
-  DebugReportStartMessage,
-  DebugReportStopMessage,
-} from '../messages/WebRTCStats';
 import { trigger } from '../services/Handler';
 import { SwEvent } from './constants';
 import logger from './logger';
@@ -187,6 +182,15 @@ export type WebRTCStatsReporter = {
   reportIceCandidateError: (details: IceCandidateErrorDetails) => void;
 };
 
+/**
+ * Collects WebRTC stats for one call while `debug` is on.
+ *
+ * The stats stay in the browser. They feed the `telnyx.stats.frame` and
+ * `telnyx.stats.report` events and, with `debugOutput: 'file'`, a JSON file
+ * the browser downloads when the call ends. Connection-state and ICE
+ * candidate error details go to the debug log. Nothing is sent over the
+ * signaling socket.
+ */
 export function createWebRTCStatsReporter(
   session: BrowserSession,
   callID: string
@@ -204,11 +208,10 @@ export function createWebRTCStatsReporter(
     logLevel: 'warn',
   });
 
-  const onTimelineMessage = async (message: any) => {
+  const onTimelineMessage = (message: any) => {
     if (message.event === 'stats') {
       trigger(SwEvent.StatsFrame, toRealtimeMetrics(message), session.uuid);
     }
-    await session.execute(new DebugReportDataMessage(reportId, callID, message));
   };
 
   const start = async (
@@ -223,7 +226,6 @@ export function createWebRTCStatsReporter(
       return;
     }
 
-    await session.execute(new DebugReportStartMessage(reportId, callID));
     stats.on('timeline', onTimelineMessage);
 
     try {
@@ -249,31 +251,17 @@ export function createWebRTCStatsReporter(
       saveToFile(timeline, filename);
     }
 
-    await session.execute(new DebugReportStopMessage(reportId, callID));
-
     stats.removeAllPeers();
     stats.destroy();
     isRunning = false;
   };
 
   const reportConnectionStateChange = (details: ConnectionStateDetails) => {
-    const message = {
-      event: 'connectionstatechange-detailed',
-      tag: 'connection',
-      timestamp: new Date().toISOString(),
-      data: details,
-    };
-    onTimelineMessage(message);
+    logger.debug(`[${callID}] Connection state details:`, details);
   };
 
   const reportIceCandidateError = (details: IceCandidateErrorDetails) => {
-    const message = {
-      event: 'icecandidateerror-detailed',
-      tag: 'connection',
-      timestamp: new Date().toISOString(),
-      data: details,
-    };
-    onTimelineMessage(message);
+    logger.debug(`[${callID}] ICE candidate error details:`, details);
   };
 
   return {

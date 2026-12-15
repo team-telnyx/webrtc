@@ -27,7 +27,7 @@ export interface IVertoOptions {
   autoReconnect?: boolean;
 
   debug?: boolean;
-  debugOutput?: 'socket' | 'file';
+  debugOutput?: 'console' | 'file';
   /** Enable or disable prefetching ICE candidates. Defaults to false. */
   prefetchIceCandidates?: boolean;
   forceRelayCandidate?: boolean;
