@@ -27,6 +27,12 @@ export const Region = {
   SY: 'sy',
   /** Middle East (Dubai). */
   ME: 'me',
+  /**
+   * The staging signaling edge (`staging.rtc.telnyx.com`), for testing
+   * against Telnyx's staging environment. It has no TURN name of its own, so
+   * media relay keeps the flat `turn.telnyx.com`.
+   */
+  STAGING: 'staging',
 } as const;
 
 export type Region = (typeof Region)[keyof typeof Region];

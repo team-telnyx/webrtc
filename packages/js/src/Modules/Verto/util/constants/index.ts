@@ -95,6 +95,10 @@ export const DEFAULT_DEV_ICE_SERVERS: RTCIceServer[] = [
 // `turns:turn.telnyx.com:443`.
 const REGIONAL_TURN_HOST = /^(turn:)turn(dev)?\.telnyx\.com(?=[:/?]|$)/;
 
+// Regions that select a signaling host but have no TURN name of their own;
+// their media relay keeps the flat TURN entries.
+const REGIONS_WITHOUT_TURN: ReadonlySet<string> = new Set(['staging']);
+
 /**
  * Rewrites a plain Telnyx TURN URL to its regional name. URLs that are not the
  * primary Telnyx TURN host over UDP/TCP (STUN, TURNS, turn2, third-party
@@ -109,7 +113,8 @@ export function regionalTurnUrl(url: string, region: string): string {
  * the plain TURN entries (UDP/TCP 3478) point at that region's TURN name, so
  * media relay follows the same region as signaling (`<region>.rtc.telnyx.com`)
  * instead of whatever the flat `turn.telnyx.com` anycast answer happens to be.
- * The TURNS/443 entry stays on the flat name (see REGIONAL_TURN_HOST).
+ * The TURNS/443 entry stays on the flat name (see REGIONAL_TURN_HOST), and a
+ * region without a TURN name (`staging`) keeps every entry flat.
  *
  * Entries are copied, never mutated; credentials and ordering are kept.
  */
@@ -120,7 +125,7 @@ export function getDefaultIceServers(
   const defaults =
     env === 'development' ? DEFAULT_DEV_ICE_SERVERS : DEFAULT_PROD_ICE_SERVERS;
 
-  if (!region) {
+  if (!region || REGIONS_WITHOUT_TURN.has(region)) {
     return defaults;
   }
 

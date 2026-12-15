@@ -127,7 +127,7 @@ When the client is created with a `region` (see [Region selection](#region-selec
 
 `south-asia.turn.telnyx.com` is the former name of `asia.turn.telnyx.com` and resolves to the same relays.
 
-The regional names serve UDP/TCP 3478. TURN over TLS on 443 always uses the flat `turn.telnyx.com`, and STUN names are not regional. Without a `region` the flat `turn.telnyx.com` is used for everything, as before.
+The regional names serve UDP/TCP 3478. TURN over TLS on 443 always uses the flat `turn.telnyx.com`, and STUN names are not regional. `staging` has no TURN name, so a client pinned to it keeps the flat names for everything. Without a `region` the flat `turn.telnyx.com` is used for everything, as before.
 
 ## Media server connectivity
 
@@ -283,6 +283,7 @@ The SDK supports regional signaling endpoints for customers who need to pin conn
 | `in.rtc.telnyx.com` | India | CN1 (Chennai), MB2 (Mumbai) |
 | `au.rtc.telnyx.com` | Australia | SY1 (Sydney), ML1 (Melbourne) |
 | `sy.rtc.telnyx.com` | Sydney alone | SY1 (Sydney) |
+| `staging.rtc.telnyx.com` | Staging (`Region.STAGING`), for testing against Telnyx's staging environment | SV1 (San Jose), one host |
 
 `south-asia.rtc.telnyx.com` is the former name of `asia.rtc.telnyx.com` and resolves to the same endpoints; `Region.SOUTH_ASIA` is deprecated in favour of `Region.ASIA`.
 

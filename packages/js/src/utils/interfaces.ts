@@ -162,7 +162,8 @@ export interface IClientOptions {
    * Pinning a region selects both the signaling host
    * (`<region>.rtc.telnyx.com`) and, unless `iceServers` is set, the TURN
    * servers used for media relay over UDP/TCP (`<region>.turn.telnyx.com`).
-   * TURN over TLS on 443 keeps the flat `turn.telnyx.com` name.
+   * TURN over TLS on 443 keeps the flat `turn.telnyx.com` name, and
+   * {@link Region.STAGING} has no TURN name, so it keeps all of them flat.
    *
    * Arbitrary strings remain supported for backwards compatibility.
    */
