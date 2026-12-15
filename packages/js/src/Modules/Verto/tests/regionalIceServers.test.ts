@@ -50,7 +50,16 @@ describe('getDefaultIceServers', () => {
     );
   });
 
-  it.each(Object.values(Region))(
+  it('keeps every entry flat for the staging region, which has no TURN name', () => {
+    expect(getDefaultIceServers('production', Region.STAGING)).toBe(
+      DEFAULT_PROD_ICE_SERVERS
+    );
+    expect(getDefaultIceServers('development', Region.STAGING)).toBe(
+      DEFAULT_DEV_ICE_SERVERS
+    );
+  });
+
+  it.each(Object.values(Region).filter((r) => r !== Region.STAGING))(
     'regionalizes only the plain TURN entries for %s',
     (region) => {
       const servers = getDefaultIceServers(undefined, region);

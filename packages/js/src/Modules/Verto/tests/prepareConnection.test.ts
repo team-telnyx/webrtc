@@ -8,6 +8,12 @@ import { resolveSignalingHost } from '../util/helpers';
 import { TelnyxRTC } from '../../../TelnyxRTC';
 
 describe('resolveSignalingHost', () => {
+  it('selects the staging edge for region staging', () => {
+    expect(resolveSignalingHost({ region: 'staging' })).toEqual(
+      'wss://staging.rtc.telnyx.com'
+    );
+  });
+
   it('defaults to production', () => {
     expect(resolveSignalingHost({})).toEqual('wss://rtc.telnyx.com');
   });
