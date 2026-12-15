@@ -118,6 +118,7 @@ describe('Connection - region selection', () => {
       AU: 'au',
       SY: 'sy',
       ME: 'me',
+      STAGING: 'staging',
     });
   });
 
