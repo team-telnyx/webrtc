@@ -201,7 +201,11 @@ export default class Verto extends BrowserSession {
       logger.debug(
         'visibilitychange → hidden: re-stamping reconnect session-id freshness.'
       );
-      setReconnectSessionId(this.sessionid);
+      setReconnectSessionId(
+        this.sessionid,
+        undefined,
+        this._reconnectSessionIdOwnerIdentity()
+      );
     });
 
     // Call Report V2: the constructor finished (then the initial network

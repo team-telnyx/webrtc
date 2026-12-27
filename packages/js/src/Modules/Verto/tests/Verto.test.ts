@@ -530,7 +530,14 @@ describe('Verto', () => {
   });
 
   describe('visibilitychange session-id re-stamp', () => {
-    const STORED_AT_KEY = 'telnyx-voice-sdk-session-id-stored-at';
+    const STORED_AT_SCOPED_PREFIX = 'telnyx-voice-sdk-session-id-stored-at:';
+
+    const getScopedStoredAt = (): number => {
+      const key = Object.keys(sessionStorage).find((k) =>
+        k.startsWith(STORED_AT_SCOPED_PREFIX)
+      );
+      return Number(key ? sessionStorage.getItem(key) : null);
+    };
 
     const setVisibility = (state: 'visible' | 'hidden') => {
       Object.defineProperty(document, 'visibilityState', {
@@ -570,18 +577,17 @@ describe('Verto', () => {
       });
       expect(handler).toBeDefined();
 
+      const identity = instance.reconnectCredentialIdentity();
       instance.sessionid = 'session-abc';
       instance.hasActiveCall = jest.fn(() => true);
       const oldStoredAt = Date.now() - 80 * 1000;
-      setReconnectSessionId('session-abc', oldStoredAt);
+      setReconnectSessionId('session-abc', oldStoredAt, identity);
 
       setVisibility('hidden');
       handler(new Event('visibilitychange'));
 
-      expect(Number(sessionStorage.getItem(STORED_AT_KEY))).toBeGreaterThan(
-        oldStoredAt
-      );
-      expect(getReconnectSessionId()).toBe('session-abc');
+      expect(getScopedStoredAt()).toBeGreaterThan(oldStoredAt);
+      expect(getReconnectSessionId(undefined, identity)).toBe('session-abc');
       restore();
     });
 
@@ -589,15 +595,16 @@ describe('Verto', () => {
       const { instance, handler, restore } = buildWithVisHandler({
         hangupOnBeforeUnload: false,
       });
+      const identity = instance.reconnectCredentialIdentity();
       instance.sessionid = 'session-abc';
       instance.hasActiveCall = jest.fn(() => true);
       const oldStoredAt = Date.now() - 80 * 1000;
-      setReconnectSessionId('session-abc', oldStoredAt);
+      setReconnectSessionId('session-abc', oldStoredAt, identity);
 
       setVisibility('visible');
       handler(new Event('visibilitychange'));
 
-      expect(Number(sessionStorage.getItem(STORED_AT_KEY))).toBe(oldStoredAt);
+      expect(getScopedStoredAt()).toBe(oldStoredAt);
       restore();
     });
 
@@ -605,29 +612,31 @@ describe('Verto', () => {
       const { instance, handler, restore } = buildWithVisHandler({
         hangupOnBeforeUnload: false,
       });
+      const identity = instance.reconnectCredentialIdentity();
       instance.sessionid = 'session-abc';
       instance.hasActiveCall = jest.fn(() => false);
       const oldStoredAt = Date.now() - 80 * 1000;
-      setReconnectSessionId('session-abc', oldStoredAt);
+      setReconnectSessionId('session-abc', oldStoredAt, identity);
 
       setVisibility('hidden');
       handler(new Event('visibilitychange'));
 
-      expect(Number(sessionStorage.getItem(STORED_AT_KEY))).toBe(oldStoredAt);
+      expect(getScopedStoredAt()).toBe(oldStoredAt);
       restore();
     });
 
     it('does not re-stamp when hangupOnBeforeUnload is not false', () => {
       const { instance, handler, restore } = buildWithVisHandler({});
+      const identity = instance.reconnectCredentialIdentity();
       instance.sessionid = 'session-abc';
       instance.hasActiveCall = jest.fn(() => true);
       const oldStoredAt = Date.now() - 80 * 1000;
-      setReconnectSessionId('session-abc', oldStoredAt);
+      setReconnectSessionId('session-abc', oldStoredAt, identity);
 
       setVisibility('hidden');
       handler(new Event('visibilitychange'));
 
-      expect(Number(sessionStorage.getItem(STORED_AT_KEY))).toBe(oldStoredAt);
+      expect(getScopedStoredAt()).toBe(oldStoredAt);
       restore();
     });
   });
@@ -965,7 +974,11 @@ describe('Verto', () => {
   describe('reconnect login', () => {
     it('should include the persisted sessid whenever a stored voice_sdk_id marks the login as a reconnect', async () => {
       setReconnectToken('voice-sdk-id');
-      setReconnectSessionId('previous-sessid');
+      setReconnectSessionId(
+        'previous-sessid',
+        undefined,
+        instance.reconnectCredentialIdentity()
+      );
       Connection.mockResponse.mockImplementationOnce(() =>
         JSON.parse(
           '{"jsonrpc":"2.0","id":77,"result":{"message":"logged in","sessid":"previous-sessid"}}'
@@ -981,7 +994,11 @@ describe('Verto', () => {
     });
 
     it('should not include the persisted sessid when there is no stored voice_sdk_id', async () => {
-      setReconnectSessionId('previous-sessid');
+      setReconnectSessionId(
+        'previous-sessid',
+        undefined,
+        instance.reconnectCredentialIdentity()
+      );
       Connection.mockResponse.mockImplementationOnce(() =>
         JSON.parse(
           '{"jsonrpc":"2.0","id":77,"result":{"message":"logged in","sessid":"new-sessid"}}'
@@ -1000,7 +1017,8 @@ describe('Verto', () => {
       setReconnectToken('voice-sdk-id');
       setReconnectSessionId(
         'previous-sessid',
-        Date.now() - 1 - RECONNECT_SESSION_ID_MAX_AGE_MS
+        Date.now() - 1 - RECONNECT_SESSION_ID_MAX_AGE_MS,
+        instance.reconnectCredentialIdentity()
       );
       Connection.mockResponse.mockImplementationOnce(() =>
         JSON.parse(
@@ -1019,7 +1037,11 @@ describe('Verto', () => {
     it('should include the in-memory sessid during same-instance socket reconnects', async () => {
       instance.sessionid = 'active-sessid';
       setReconnectToken('voice-sdk-id');
-      setReconnectSessionId('stored-sessid');
+      setReconnectSessionId(
+        'stored-sessid',
+        undefined,
+        instance.reconnectCredentialIdentity()
+      );
       Connection.mockResponse.mockImplementationOnce(() =>
         JSON.parse(
           '{"jsonrpc":"2.0","id":77,"result":{"message":"logged in","sessid":"active-sessid"}}'
@@ -1044,7 +1066,9 @@ describe('Verto', () => {
       await instance.login();
 
       expect(instance.sessionid).toBe('server-sessid');
-      expect(getReconnectSessionId()).toBe('server-sessid');
+      expect(
+        getReconnectSessionId(undefined, instance.reconnectCredentialIdentity())
+      ).toBe('server-sessid');
     });
   });
 

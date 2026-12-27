@@ -266,9 +266,16 @@ describe('Connection - Safety Timeout', () => {
         (getReconnectTokenRegion as jest.Mock).mockReturnValue('us-central');
         (isReconnectSessionIdFresh as jest.Mock).mockReturnValue(true);
         mockSession.options.region = 'me';
+        mockSession.reconnectCredentialIdentity = jest.fn(
+          () => 'cred-identity-hash'
+        );
 
         connection.connect();
 
+        expect(isReconnectSessionIdFresh).toHaveBeenCalledWith(
+          undefined,
+          'cred-identity-hash'
+        );
         expect(currentWebSocketUrl().searchParams.get('voice_sdk_id')).toBe(
           'stored-voice-sdk-id'
         );

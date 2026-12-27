@@ -202,7 +202,12 @@ export default class Connection {
       websocketUrl.searchParams.has('voice_sdk_id') &&
       regionForConnection !== reconnectTokenRegion
     ) {
-      if (isReconnectSessionIdFresh()) {
+      if (
+        isReconnectSessionIdFresh(
+          undefined,
+          this.session.reconnectCredentialIdentity?.()
+        )
+      ) {
         // A fresh session id means calls may still be live on the server the
         // stored voice_sdk_id names; only that server can resume them. Keep
         // the id (and its region) so the login resumes there, the same way
