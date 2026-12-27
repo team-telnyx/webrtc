@@ -46,6 +46,7 @@ import {
 import type { INotification } from '../../utils/interfaces';
 import logger, { setConsoleLoggerMinLevel } from './util/logger';
 import {
+  getReconnectCredentialIdentity,
   getReconnectSessionId,
   getReconnectToken,
   getReconnectTokenCanaryRtcServer,
@@ -81,6 +82,13 @@ export default abstract class BaseSession {
   public _registrationTimings?: RegistrationTimings;
   public uuid: string = uuidv4();
   public sessionid: string = '';
+  /**
+   * Credential identity that owns the current in-memory `this.sessionid`.
+   * `undefined` when `this.sessionid` was never populated by `_login()` (e.g.
+   * initial empty state or direct test assignment), `null` for legacy
+   * unknown-identity sessions, or the hashed credential identity string.
+   */
+  private _sessionIdCredentialIdentity: string | null | undefined = undefined;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public subscriptions: { [channel: string]: any } = {};
   public nodeid: string;
@@ -577,6 +585,26 @@ export default abstract class BaseSession {
   }
 
   /**
+   * @internal Derives the current credential-scoped identity for reconnect
+   * session-id storage from `this.options` (not cached because credentials can
+   * change at runtime via `login({ creds })`).
+   */
+  public reconnectCredentialIdentity(): string | null {
+    return getReconnectCredentialIdentity(this.options);
+  }
+
+  /**
+   * @internal Returns the credential identity that owns the current in-memory
+   * `this.sessionid`, falling back to `this.reconnectCredentialIdentity()`
+   * when `this.sessionid` was set outside `_login()`.
+   */
+  protected _reconnectSessionIdOwnerIdentity(): string | null {
+    return this._sessionIdCredentialIdentity !== undefined
+      ? this._sessionIdCredentialIdentity
+      : this.reconnectCredentialIdentity();
+  }
+
+  /**
    * Check if the login_token is a JWT and schedule a warning
    * if it's expiring within TOKEN_EXPIRY_WARNING_SECONDS.
    */
@@ -711,6 +739,9 @@ export default abstract class BaseSession {
 
     // Update session options with new credentials
     if (creds) {
+      if (this.sessionid && this._sessionIdCredentialIdentity === undefined) {
+        this._sessionIdCredentialIdentity = this.reconnectCredentialIdentity();
+      }
       if (creds.login !== undefined) {
         this.options.login = creds.login;
       }
@@ -772,10 +803,16 @@ export default abstract class BaseSession {
     let msg: Login | AnonymousLogin;
     const reconnectToken = getReconnectToken();
     const isReconnection = !!reconnectToken;
+    const credentialIdentity = this.reconnectCredentialIdentity();
+    const ownsInMemorySessionId =
+      this._sessionIdCredentialIdentity === undefined ||
+      this._sessionIdCredentialIdentity === credentialIdentity;
     const reconnectSessionId = isReconnection
-      ? (this.sessionid && isReconnectSessionIdFresh()
+      ? (this.sessionid &&
+        ownsInMemorySessionId &&
+        isReconnectSessionIdFresh(undefined, credentialIdentity)
           ? this.sessionid
-          : getReconnectSessionId()) || ''
+          : getReconnectSessionId(undefined, credentialIdentity)) || ''
       : '';
 
     // Call Report V2: tells VSP whether this instance sends
@@ -837,7 +874,10 @@ export default abstract class BaseSession {
       this._registrationTimings?.mark('login response processing started');
       this.sessionid = response.sessid;
       if (this.sessionid) {
-        setReconnectSessionId(this.sessionid);
+        this._sessionIdCredentialIdentity = credentialIdentity;
+        setReconnectSessionId(this.sessionid, undefined, credentialIdentity);
+      } else {
+        this._sessionIdCredentialIdentity = undefined;
       }
       telemetryOf(this)?.loginSucceeded(response);
       this._checkTokenExpiry();
@@ -1005,7 +1045,11 @@ export default abstract class BaseSession {
     this.stopSignalingHealthMonitor();
 
     if (this.sessionid && this._autoReconnect) {
-      setReconnectSessionId(this.sessionid);
+      setReconnectSessionId(
+        this.sessionid,
+        undefined,
+        this._reconnectSessionIdOwnerIdentity()
+      );
     }
 
     // Reset gateway state on socket close so telnyx.ready fires again on reconnection

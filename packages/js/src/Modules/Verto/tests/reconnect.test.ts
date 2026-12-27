@@ -1,9 +1,11 @@
 import {
   clearReconnectToken,
+  getReconnectCredentialIdentity,
   getReconnectSessionId,
   getReconnectToken,
   getReconnectTokenCanaryRtcServer,
   getReconnectTokenRegion,
+  isReconnectSessionIdFresh,
   RECONNECT_SESSION_ID_MAX_AGE_MS,
   setReconnectSessionId,
   setReconnectToken,
@@ -14,6 +16,9 @@ import {
   type IStoredActiveCall,
 } from '../util/reconnect';
 import Verto from '..';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const Connection = require('../services/Connection');
 
 const ACTIVE_CALLS_KEY = 'telnyx-voice-sdk-active-calls';
 
@@ -126,6 +131,414 @@ describe('reconnect token storage', () => {
     expect(
       getReconnectSessionId(1001 + RECONNECT_SESSION_ID_MAX_AGE_MS)
     ).toBeNull();
+  });
+
+  it('does not let a client with a different credential inherit a stored reconnect sessid', async () => {
+    clearReconnectToken();
+    Connection.mockSend.mockClear();
+
+    const clientA = new Verto({
+      host: 'example.telnyx.com',
+      login: 'credential-a',
+      password: 'password-a',
+    });
+    clientA.connection = Connection.default();
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":77,"result":{"message":"logged in","sessid":"sessid-a"}}'
+      )
+    );
+    await clientA.login();
+
+    // Simulate sticky voice_sdk_id already present in sessionStorage from client A.
+    setReconnectToken('voice-sdk-id');
+
+    const clientB = new Verto({
+      host: 'example.telnyx.com',
+      login: 'credential-b',
+      password: 'password-b',
+    });
+    clientB.connection = Connection.default();
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":78,"result":{"message":"logged in","sessid":"sessid-b"}}'
+      )
+    );
+    await clientB.login();
+
+    const { request: loginRequestB } = Connection.mockSend.mock.calls[1][0];
+    expect(loginRequestB.method).toBe('login');
+    expect(loginRequestB.params.sessid).toBeUndefined();
+
+    // A reloaded client with credential A still resumes its own sessid.
+    const clientAReloaded = new Verto({
+      host: 'example.telnyx.com',
+      login: 'credential-a',
+      password: 'password-a',
+    });
+    clientAReloaded.connection = Connection.default();
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":79,"result":{"message":"logged in","sessid":"sessid-a"}}'
+      )
+    );
+    await clientAReloaded.login();
+
+    const { request: loginRequestAReloaded } =
+      Connection.mockSend.mock.calls[2][0];
+    expect(loginRequestAReloaded.params.sessid).toBe('sessid-a');
+
+    clearReconnectToken();
+  });
+
+  it('does not reuse the previous in-memory sessid after switching credentials via login({ creds })', async () => {
+    clearReconnectToken();
+    Connection.mockSend.mockClear();
+
+    const client = new Verto({
+      host: 'example.telnyx.com',
+      login: 'credential-a',
+      password: 'password-a',
+    });
+    client.connection = Connection.default();
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":80,"result":{"message":"logged in","sessid":"sessid-a"}}'
+      )
+    );
+    await client.login();
+    expect(client.sessionid).toBe('sessid-a');
+
+    setReconnectToken('voice-sdk-id');
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":81,"result":{"message":"logged in","sessid":"sessid-b"}}'
+      )
+    );
+    await client.login({
+      creds: { login: 'credential-b', password: 'password-b' },
+    });
+
+    const { request: switchRequest } = Connection.mockSend.mock.calls[1][0];
+    expect(switchRequest.params.login).toBe('credential-b');
+    expect(switchRequest.params.sessid).toBeUndefined();
+
+    clearReconnectToken();
+  });
+
+  it('sends credential B stored sessid instead of credential A in-memory sessid when switching via login({ creds }) while B has a fresh stored sessid', async () => {
+    clearReconnectToken();
+    Connection.mockSend.mockClear();
+
+    const client = new Verto({
+      host: 'example.telnyx.com',
+      login: 'credential-a',
+      password: 'password-a',
+    });
+    client.connection = Connection.default();
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":82,"result":{"message":"logged in","sessid":"sessid-a"}}'
+      )
+    );
+    await client.login();
+    expect(client.sessionid).toBe('sessid-a');
+
+    // Another client in the same tab has persisted a fresh scoped sessid for B.
+    const identityB = getReconnectCredentialIdentity({
+      login: 'credential-b',
+    });
+    setReconnectToken('voice-sdk-id');
+    setReconnectSessionId('sessid-b-stored', undefined, identityB);
+
+    Connection.mockResponse.mockImplementationOnce(() =>
+      JSON.parse(
+        '{"jsonrpc":"2.0","id":83,"result":{"message":"logged in","sessid":"sessid-b-stored"}}'
+      )
+    );
+    await client.login({
+      creds: { login: 'credential-b', password: 'password-b' },
+    });
+
+    const { request: switchRequest } = Connection.mockSend.mock.calls[1][0];
+    expect(switchRequest.params.login).toBe('credential-b');
+    expect(switchRequest.params.reconnection).toBe(true);
+    expect(switchRequest.params.sessid).toBe('sessid-b-stored');
+    expect(client.sessionid).toBe('sessid-b-stored');
+
+    clearReconnectToken();
+  });
+});
+
+describe('credential-scoped reconnect session id storage', () => {
+  const makeJwt = (payload: Record<string, unknown>): string => {
+    const encodeBase64Url = (obj: unknown): string =>
+      Buffer.from(JSON.stringify(obj), 'utf8')
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    return `${encodeBase64Url({ alg: 'HS256', typ: 'JWT' })}.${encodeBase64Url(
+      payload
+    )}.sig`;
+  };
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('isolates stored session ids by credential identity and reads back for the same identity', () => {
+    const idA = getReconnectCredentialIdentity({ login: 'alice@sip.telnyx' });
+    const idB = getReconnectCredentialIdentity({ login: 'bob@sip.telnyx' });
+
+    expect(idA).not.toBeNull();
+    expect(idB).not.toBeNull();
+    expect(idA).not.toBe(idB);
+
+    setReconnectSessionId('sess-a', 1000, idA);
+
+    expect(getReconnectSessionId(1000, idA)).toBe('sess-a');
+    expect(getReconnectSessionId(1000, idB)).toBeNull();
+    expect(isReconnectSessionIdFresh(1000, idA)).toBe(true);
+    expect(isReconnectSessionIdFresh(1000, idB)).toBe(false);
+  });
+
+  it('holds distinct session ids for two identities simultaneously without clobbering', () => {
+    const idA = getReconnectCredentialIdentity({ login: 'user-a' });
+    const idB = getReconnectCredentialIdentity({ login: 'user-b' });
+
+    setReconnectSessionId('sess-a', 1000, idA);
+    setReconnectSessionId('sess-b', 2000, idB);
+
+    expect(getReconnectSessionId(2000, idA)).toBe('sess-a');
+    expect(getReconnectSessionId(2000, idB)).toBe('sess-b');
+  });
+
+  it('does not let a known identity inherit a legacy unscoped session id', () => {
+    setReconnectSessionId('legacy-sess', 1000);
+    const idA = getReconnectCredentialIdentity({ login: 'user-a' });
+
+    expect(getReconnectSessionId(1000, idA)).toBeNull();
+    expect(isReconnectSessionIdFresh(1000, idA)).toBe(false);
+    // Legacy callers with null/omitted identity keep reading the legacy key.
+    expect(getReconnectSessionId(1000, null)).toBe('legacy-sess');
+    expect(getReconnectSessionId(1000)).toBe('legacy-sess');
+  });
+
+  it('applies the 90-second expiry independently per scoped identity', () => {
+    const idA = getReconnectCredentialIdentity({ login: 'user-a' });
+    const idB = getReconnectCredentialIdentity({ login: 'user-b' });
+
+    setReconnectSessionId('sess-a', 1000, idA);
+    setReconnectSessionId('sess-b', 50000, idB);
+
+    const afterAExpires = 1001 + RECONNECT_SESSION_ID_MAX_AGE_MS;
+    expect(
+      getReconnectSessionId(1000 + RECONNECT_SESSION_ID_MAX_AGE_MS, idA)
+    ).toBe('sess-a');
+    expect(getReconnectSessionId(afterAExpires, idA)).toBeNull();
+    expect(isReconnectSessionIdFresh(afterAExpires, idA)).toBe(false);
+    expect(getReconnectSessionId(afterAExpires, idB)).toBe('sess-b');
+    expect(isReconnectSessionIdFresh(afterAExpires, idB)).toBe(true);
+  });
+
+  it('never stores raw logins, tokens, or JWT claims in sessionStorage', () => {
+    const secretLogin = 'sensitive-sip-user-42';
+    const secretSub = 'secret-jwt-subject-99';
+    const rawToken = 'opaque-secret-token-value';
+    const jwt = makeJwt({ sub: secretSub, exp: 9999999999 });
+
+    setReconnectSessionId(
+      'sess-1',
+      1000,
+      getReconnectCredentialIdentity({ login: secretLogin })
+    );
+    setReconnectSessionId(
+      'sess-2',
+      1000,
+      getReconnectCredentialIdentity({ login_token: jwt })
+    );
+    setReconnectSessionId(
+      'sess-3',
+      1000,
+      getReconnectCredentialIdentity({ login_token: rawToken })
+    );
+    // Even if a caller passes a raw identifier directly, it is hashed.
+    setReconnectSessionId('sess-4', 1000, 'direct-raw-secret');
+
+    const dumped = Object.keys(sessionStorage)
+      .map((k) => `${k}=${sessionStorage.getItem(k)}`)
+      .join('\n');
+
+    expect(dumped).not.toContain(secretLogin);
+    expect(dumped).not.toContain(secretSub);
+    expect(dumped).not.toContain(rawToken);
+    expect(dumped).not.toContain('direct-raw-secret');
+  });
+
+  it('clears both legacy and all scoped session-id keys on clearReconnectToken without removing unrelated keys', () => {
+    const idA = getReconnectCredentialIdentity({ login: 'user-a' });
+    const idB = getReconnectCredentialIdentity({ login: 'user-b' });
+
+    sessionStorage.setItem('app-unrelated-key', 'keep-me');
+    setReconnectToken('voice-sdk-id');
+    setReconnectSessionId('legacy-sess', 1000);
+    setReconnectSessionId('sess-a', 1000, idA);
+    setReconnectSessionId('sess-b', 1000, idB);
+
+    clearReconnectToken();
+
+    expect(getReconnectToken()).toBeNull();
+    expect(getReconnectSessionId(1000)).toBeNull();
+    expect(getReconnectSessionId(1000, idA)).toBeNull();
+    expect(getReconnectSessionId(1000, idB)).toBeNull();
+    expect(sessionStorage.getItem('app-unrelated-key')).toBe('keep-me');
+    const remainingSdkSessionKeys = Object.keys(sessionStorage).filter((k) =>
+      k.startsWith('telnyx-voice-sdk-session-id')
+    );
+    expect(remainingSdkSessionKeys).toEqual([]);
+  });
+
+  describe('getReconnectCredentialIdentity', () => {
+    it('derives stable identity from login', () => {
+      const id1 = getReconnectCredentialIdentity({ login: 'alice' });
+      const id2 = getReconnectCredentialIdentity({ login: 'alice' });
+      const id3 = getReconnectCredentialIdentity({ login: 'bob' });
+
+      expect(id1).not.toBeNull();
+      expect(id1).toBe(id2);
+      expect(id1).not.toBe(id3);
+      expect(id1).not.toContain('alice');
+    });
+
+    it('derives the same identity for refreshed JWTs with different volatile claims or key order', () => {
+      const jwt1 = makeJwt({
+        sub: 'cred-123',
+        iss: 'telnyx',
+        meta: { b: 2, a: 1 },
+        exp: 1700000100,
+        iat: 1700000000,
+        nbf: 1700000000,
+        jti: 'token-1',
+      });
+      const jwt2 = makeJwt({
+        jti: 'token-2',
+        exp: 1700009999,
+        iat: 1700005000,
+        nbf: 1700005000,
+        iss: 'telnyx',
+        meta: { a: 1, b: 2 },
+        sub: 'cred-123',
+      });
+
+      const id1 = getReconnectCredentialIdentity({ login_token: jwt1 });
+      const id2 = getReconnectCredentialIdentity({ login_token: jwt2 });
+
+      expect(id1).not.toBeNull();
+      expect(id1).toBe(id2);
+    });
+
+    it('derives different identities for JWTs with different credential claims', () => {
+      const jwtA = makeJwt({ sub: 'cred-a', exp: 1700000100 });
+      const jwtB = makeJwt({ sub: 'cred-b', exp: 1700000100 });
+
+      const idA = getReconnectCredentialIdentity({ login_token: jwtA });
+      const idB = getReconnectCredentialIdentity({ login_token: jwtB });
+
+      expect(idA).not.toBeNull();
+      expect(idB).not.toBeNull();
+      expect(idA).not.toBe(idB);
+    });
+
+    it('handles UTF-8 and base64url payloads in JWTs without throwing', () => {
+      const jwtUtf8A = makeJwt({ sub: 'usuário-🚀-1', exp: 100 });
+      const jwtUtf8B = makeJwt({ sub: 'usuário-🚀-1', exp: 200 });
+      const jwtUtf8Other = makeJwt({ sub: 'usuário-🚀-2', exp: 100 });
+
+      const idA = getReconnectCredentialIdentity({ login_token: jwtUtf8A });
+      const idB = getReconnectCredentialIdentity({ login_token: jwtUtf8B });
+      const idOther = getReconnectCredentialIdentity({
+        login_token: jwtUtf8Other,
+      });
+
+      expect(idA).not.toBeNull();
+      expect(idA).toBe(idB);
+      expect(idA).not.toBe(idOther);
+    });
+
+    it('falls back to hashing the whole token for JWTs with only volatile claims or non-JWT tokens', () => {
+      const volatileOnlyA = makeJwt({ exp: 100, iat: 50, jti: 'a' });
+      const volatileOnlyB = makeJwt({ exp: 200, iat: 150, jti: 'b' });
+
+      const idVolA = getReconnectCredentialIdentity({
+        login_token: volatileOnlyA,
+      });
+      const idVolB = getReconnectCredentialIdentity({
+        login_token: volatileOnlyB,
+      });
+      expect(idVolA).not.toBeNull();
+      expect(idVolB).not.toBeNull();
+      expect(idVolA).not.toBe(idVolB);
+
+      const nonJwt1 = getReconnectCredentialIdentity({
+        login_token: 'not.a.valid-jwt!!!',
+      });
+      const nonJwt2 = getReconnectCredentialIdentity({
+        login_token: 'not.a.valid-jwt!!!',
+      });
+      const nonJwtOther = getReconnectCredentialIdentity({
+        login_token: 'different-opaque-token',
+      });
+      expect(nonJwt1).not.toBeNull();
+      expect(nonJwt1).toBe(nonJwt2);
+      expect(nonJwt1).not.toBe(nonJwtOther);
+    });
+
+    it('derives identity from anonymous_login target_type and target_id', () => {
+      const id1 = getReconnectCredentialIdentity({
+        anonymous_login: {
+          target_type: 'ai_assistant',
+          target_id: 'asst_1',
+          target_version_id: 'v1',
+        },
+      });
+      const id2 = getReconnectCredentialIdentity({
+        anonymous_login: {
+          target_type: 'ai_assistant',
+          target_id: 'asst_1',
+          target_version_id: 'v2',
+        },
+      });
+      const idOther = getReconnectCredentialIdentity({
+        anonymous_login: {
+          target_type: 'ai_assistant',
+          target_id: 'asst_2',
+        },
+      });
+
+      expect(id1).not.toBeNull();
+      expect(id1).toBe(id2);
+      expect(id1).not.toBe(idOther);
+    });
+
+    it('returns null for empty or missing options', () => {
+      expect(getReconnectCredentialIdentity()).toBeNull();
+      expect(getReconnectCredentialIdentity(null)).toBeNull();
+      expect(getReconnectCredentialIdentity({})).toBeNull();
+      expect(
+        getReconnectCredentialIdentity({
+          login: '',
+          login_token: '',
+          anonymous_login: { target_type: '', target_id: '' },
+        })
+      ).toBeNull();
+    });
   });
 });
 
